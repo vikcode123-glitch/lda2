@@ -1,0 +1,6 @@
+{
+  "app_name": "Local Desktop Assistant",
+  "log_level": "INFO",
+  "data_dir": "./data",
+  "request_timeout": 30
+}

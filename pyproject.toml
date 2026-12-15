@@ -1,0 +1,9 @@
+[project]
+name = "local-desktop-assistant"
+version = "0.1.0"
+description = "Local-first AI desktop assistant backend"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
