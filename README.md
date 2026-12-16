@@ -119,3 +119,43 @@ python -m pytest -v
 
 ### Limitations
 Event delivery is currently in-memory. Advanced authorization, durable event delivery, stronger idempotency and comprehensive security controls will be implemented in later milestones.
+
+## Milestone 4 — Streaming and Background Jobs
+
+Implemented asynchronous communication and persistent background execution.
+
+### Features
+
+- WebSocket-based chat streaming.
+- SQLite-backed job queue.
+- Asyncio background worker.
+- Scheduled job execution.
+- Job progress tracking.
+- Automatic retries with exponential backoff.
+- Job cancellation and timeout handling.
+- Interrupted job recovery.
+- Live job status streaming.
+- Terminal-based WebSocket chat client.
+
+### Run the application
+
+```bash
+alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Run the chat client
+
+```bash
+python scripts/chat_client.py
+```
+
+### Run tests
+
+```bash
+python -m pytest -v
+```
+
+### Limitations
+
+The current implementation supports a single background worker, simulated chat streaming and cooperative cancellation. Interrupted jobs restart from the beginning. Real LLM integration will be introduced in Milestone 5.
