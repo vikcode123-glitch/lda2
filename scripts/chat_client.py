@@ -1,16 +1,36 @@
 import asyncio
 import json
+
+from urllib.parse import urlencode
+
 import websockets
 
 
 async def main():
-    url = "ws://127.0.0.1:8000/ws/chat"
+
+    thread_id = input(
+        "Enter thread ID: "
+    ).strip() or "default"
+
+    params = urlencode({
+        "thread_id": thread_id
+    })
+
+    url = (
+        "ws://127.0.0.1:8001/ws/chat?"
+        + params
+    )
 
     async with websockets.connect(url) as ws:
 
+        print("\nLocal Desktop Assistant")
+        print("Type exit to quit.\n")
+
         while True:
+
             message = await asyncio.to_thread(
-                input, "\nYou: "
+                input,
+                "You: "
             )
 
             if message.lower() == "exit":
@@ -21,22 +41,31 @@ async def main():
             print("Assistant: ", end="", flush=True)
 
             while True:
-                data = json.loads(await ws.recv())
 
-                if data["type"] == "chunk":
+                event = json.loads(
+                    await ws.recv()
+                )
+
+                event_type = event["type"]
+
+                if event_type == "chunk":
+
                     print(
-                        data["content"],
+                        event["content"],
                         end="",
-                        flush=True,
+                        flush=True
                     )
 
-                elif data["type"] == "done":
-                    print()
+                elif event_type == "done":
+
+                    print("\n")
                     break
 
-                elif data["type"] == "error":
-                    print(data["message"])
+                elif event_type == "error":
+
+                    print(event["message"])
                     break
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

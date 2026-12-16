@@ -1,1 +1,106 @@
 2026-12-15 21:50:40,103 | INFO | Application started
+2026-12-17 00:35:22,935 | INFO | Recovered 0 interrupted jobs
+2026-12-17 00:35:22,935 | INFO | Application started
+2026-12-17 00:36:40,930 | INFO | Application stopped
+2026-12-17 01:01:24,680 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:01:24,682 | INFO | Application started
+2026-12-17 01:04:57,273 | INFO | Application stopped
+2026-12-17 01:05:08,414 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:05:08,415 | INFO | Application started
+2026-12-17 01:06:11,442 | INFO | Application stopped
+2026-12-17 01:06:23,446 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:06:23,447 | INFO | Application started
+2026-12-17 01:09:48,988 | INFO | Application stopped
+2026-12-17 01:09:56,472 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:09:56,472 | INFO | Application started
+2026-12-17 01:11:50,305 | INFO | Application stopped
+2026-12-17 01:13:22,685 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:13:22,685 | INFO | Application started
+2026-12-17 01:14:33,405 | INFO | HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 401 Unauthorized"
+2026-12-17 01:14:37,782 | INFO | HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 401 Unauthorized"
+2026-12-17 01:16:49,284 | INFO | HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 401 Unauthorized"
+2026-12-17 01:17:10,079 | INFO | HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 401 Unauthorized"
+2026-12-17 01:20:14,141 | INFO | Application stopped
+2026-12-17 01:20:22,955 | INFO | Recovered 0 interrupted jobs
+2026-12-17 01:20:22,955 | INFO | Application started
+2026-12-17 01:20:33,607 | INFO | HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 401 Unauthorized"
+2026-12-17 01:20:33,702 | ERROR | Assistant execution failed
+Traceback (most recent call last):
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 2962, in _generate
+    raw_response = self._create(payload)
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 2515, in _create
+    return self._client.messages.with_raw_response.create(**payload)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\_response.py", line 808, in wrapped
+    return cast(APIResponse[R], func(*args, **kwargs))
+                                ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\_utils\_utils.py", line 294, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\resources\messages\messages.py", line 1305, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\_base_client.py", line 1845, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\_base_client.py", line 1367, in request
+    return self._request(cast_to, options, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\anthropic\_base_client.py", line 1472, in _request
+    raise self._make_status_error_from_response(response) from None
+anthropic.AuthenticationError: 401 Invalid bearer token (request_id: req_011Ci5z9QFe8AEtsNqhHBVc1, path: /v1/messages, type: authentication_error)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\padhai\lda\app\api\chat.py", line 54, in chat
+    response = await asyncio.to_thread(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\verma\AppData\Local\Programs\Python\Python311\Lib\asyncio\threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\verma\AppData\Local\Programs\Python\Python311\Lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\app\agents\graph.py", line 129, in ask_graph
+    result = graph.invoke(
+             ^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\pregel\main.py", line 4078, in invoke
+    for chunk in self.stream(
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\pregel\main.py", line 3126, in stream
+    for _ in runner.tick(
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\pregel\_runner.py", line 215, in tick
+    run_with_retry(
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\pregel\_retry.py", line 626, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 788, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 476, in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\app\agents\graph.py", line 63, in assistant_node
+    response = model.invoke([
+               ^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6006, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 581, in invoke
+    self.generate_prompt(
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2099, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1839, in generate
+    self._generate_with_cache(
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2256, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 2966, in _generate
+    _handle_anthropic_api_error(e)
+  File "D:\padhai\lda\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 1332, in _handle_anthropic_api_error
+    raise AnthropicAuthenticationError(
+langchain_anthropic.chat_models.AnthropicAuthenticationError: 401 Invalid bearer token (request_id: req_011Ci5z9QFe8AEtsNqhHBVc1, path: /v1/messages, type: authentication_error)
+During task with name 'assistant' and id '5e3b3e26-521b-614f-2f9d-07a236110c86'
+2026-12-17 01:21:25,990 | INFO | Application stopped
