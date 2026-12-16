@@ -1,161 +1,384 @@
-# Local Desktop Assistant Backend
+# Local Desktop Assistant (LDA)
 
-A local-first AI assistant backend built using Python, FastAPI, SQLite, LangChain and LangGraph.
+A local-first AI-powered personal assistant built using Python, FastAPI, SQLite, LangChain, LangGraph and Claude.
 
-## Project objective
+The application enables users to manage tasks, retrieve calendar events, interact with local documents and maintain persistent conversations through natural language.
 
-Provide intelligent assistants for managing tasks, calendars, documents, meetings, emails and reusable workflows while maintaining user privacy and control.
+## Features
 
-## Prerequisites
+- Task and calendar management.
+- CRUD operations with record versioning and restoration.
+- Workspace access permissions.
+- Background job processing.
+- WebSocket-based chat communication.
+- Claude LLM integration.
+- LangChain agents and tool calling.
+- Retrieval-Augmented Generation (RAG).
+- LangGraph-based agent execution.
+- Persistent conversation memory.
+- Thread-based conversation isolation.
+- Long-term user preference storage.
 
-- Python 3.12 or later
-- Git
+## Tech Stack
 
-## Installation
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Backend Framework | FastAPI |
+| Database | SQLite |
+| ORM | SQLAlchemy |
+| Database Migrations | Alembic |
+| Data Validation | Pydantic |
+| LLM | Anthropic Claude |
+| Agent Framework | LangChain |
+| Agent Orchestration | LangGraph |
+| Embeddings | Hugging Face Sentence Transformers |
+| Vector Store | InMemoryVectorStore |
+| Communication | WebSocket |
+| Background Processing | asyncio |
+| Testing | Pytest |
 
-```powershell
-git clone <repository-url>
-cd local-desktop-assistant
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+## Project Architecture
+
+```text
+Terminal Chat Client
+         |
+         v
+FastAPI WebSocket
+         |
+         v
+LangGraph Assistant
+         |
+         +---- LLM Gateway (Claude)
+         |
+         +---- Tool Execution
+         |       |
+         |       +---- Task Service
+         |       +---- Calendar Service
+         |       +---- Knowledge Search
+         |       +---- Memory Service
+         |
+         +---- SQLite Checkpointer
 ```
 
-## Run application
+The application follows a layered architecture that separates API handling, business logic, database operations and AI execution.
 
-```powershell
-python -m app.main
+## Project Structure
+
+```text
+lda/
+├── app/
+│   ├── api/
+│   ├── core/
+│   ├── db/
+│   ├── services/
+│   ├── jobs/
+│   ├── llm/
+│   │   └── gateway.py
+│   ├── agents/
+│   │   ├── tools.py
+│   │   ├── assistant.py
+│   │   ├── graph.py
+│   │   └── memory.py
+│   ├── knowledge/
+│   │   └── rag.py
+│   └── main.py
+├── data/
+├── migrations/
+├── scripts/
+│   └── chat_client.py
+├── workspace/
+│   └── knowledge/
+├── tests/
+├── .env
+├── .gitignore
+├── alembic.ini
+├── requirements.txt
+├── workspace_permissions.json
+└── README.md
 ```
 
-## Run tests
+## Milestone Implementation
 
-```powershell
-python -m pytest -v
-```
+### Milestone 1 — Project Foundation
 
-## Configuration
+- Modular project structure.
+- Application configuration.
+- Structured logging.
+- Observability and error handling.
+- FastAPI application setup.
 
-Configuration precedence, highest to lowest:
+### Milestone 2 — Database and Record Management
 
-1. Operating system environment variables
-2. .env file
-3. config.json
-4. Default values
+- SQLite database integration.
+- SQLAlchemy ORM models.
+- Pydantic schemas and validation.
+- Alembic migrations.
+- Generic repository pattern.
+- CRUD operations.
+- Record versioning, history and restoration.
 
-Log level and request timeout support runtime reload. Application name and data directory require restarting the application.
+### Milestone 3 — Services and APIs
 
-## Privacy policy
+- Service layer for business logic.
+- Task management and duplicate detection.
+- Calendar management and conflict detection.
+- Workspace permission management.
+- Record search.
+- Event bus implementation.
+- REST API endpoints.
 
-API keys, databases, logs, workspace documents and local application data must not be committed to Git.
+### Milestone 4 — Background Jobs and Communication
 
-Use the default ignored data directory or choose a directory outside the repository. Never log raw user content or credentials.
-
-## Observability
-
-Execution records are stored locally under the configured data directory in observability/run-id/events.jsonl.
-
-Each record includes a timestamp, operation name, run ID, status, duration and optional cost.
-
-## Milestone 2 — Data Layer
-
-Implemented local SQLite persistence using SQLAlchemy and Alembic.
-
-### Features
-
-- Persistent storage for tasks, events, notes, conversations, messages, workflows, memories and documents.
-- Reusable repository with CRUD operations.
-- Database schema migrations.
-- Record versioning, change history and restoration.
-- Optimistic locking and field-level conflict resolution.
-- SQLite FTS5 full-text search.
-- Soft deletion and retention cleanup with preview.
-- Isolated database tests.
-
-### Database setup
-
-```powershell
-alembic upgrade head
-python -m app.db.seed
-```
-
-### Run tests
-
-```powershell
-python -m pytest -v
-```
-
-See `docs/data_policy.md` for relationship, conflict-resolution and retention rules.
-
-## Milestone 3 — Service Layer and Local API
-
-Implemented a local FastAPI server with reusable business services.
-
-### Features
-- REST APIs for application records.
-- Task creation, duplicate detection and completion.
-- Calendar conflict detection.
-- Workspace folder-level read/write permissions.
-- Protection against basic path traversal.
-- Publish/subscribe event hooks.
-- Search, record history and restoration endpoints.
-- Global exception handling.
-- Automated API and workspace tests.
-
-### Run the application
-
-```bash
-alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-API documentation: http://127.0.0.1:8000/docs
-
-### Run tests
-
-```bash
-python -m pytest -v
-```
-
-### Limitations
-Event delivery is currently in-memory. Advanced authorization, durable event delivery, stronger idempotency and comprehensive security controls will be implemented in later milestones.
-
-## Milestone 4 — Streaming and Background Jobs
-
-Implemented asynchronous communication and persistent background execution.
-
-### Features
-
-- WebSocket-based chat streaming.
-- SQLite-backed job queue.
-- Asyncio background worker.
-- Scheduled job execution.
+- Asynchronous background job worker.
+- Persistent job queue.
 - Job progress tracking.
-- Automatic retries with exponential backoff.
-- Job cancellation and timeout handling.
-- Interrupted job recovery.
-- Live job status streaming.
-- Terminal-based WebSocket chat client.
+- Background job recovery.
+- FastAPI lifespan integration.
+- WebSocket-based communication.
 
-### Run the application
+### Milestone 5 — LLM Gateway and Agents
+
+- Claude integration using ChatAnthropic.
+- Centralized LLM gateway.
+- LangChain agent using `create_agent()`.
+- Tool calling using existing backend services.
+- Model call limit middleware in the LangChain agent.
+- Tool execution logging.
+- AI-powered chat interface.
+
+### Milestone 6 — Knowledge and RAG
+
+- TXT and PDF document loading.
+- Recursive text chunking.
+- Local embedding generation.
+- In-memory vector storage.
+- Semantic similarity search.
+- Knowledge retrieval tool.
+- Document-based answers with source references.
+
+### Milestone 7 — LangGraph and Memory
+
+- Custom LangGraph StateGraph.
+- Message-based agent state.
+- Assistant and tool execution nodes.
+- Conditional routing.
+- SQLite-based checkpointing.
+- Thread-based conversation persistence.
+- Explicit long-term user preference storage.
+- Memory retrieval across conversations.
+
+## Installation and Setup
+
+### 1. Create a virtual environment
+
+```bash
+python -m venv venv
+```
+
+Activate on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+Activate on Linux or macOS:
+
+```bash
+source venv/bin/activate
+```
+
+### 2. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+Add the following variables to the `.env` file along with existing application configuration:
+
+```env
+ANTHROPIC_API_KEY=your_api_key
+ANTHROPIC_MODEL=your_claude_model_id
+```
+
+### 4. Run database migrations
 
 ```bash
 alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### Run the chat client
+### 5. Start the backend
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+### 6. Start the chat client
+
+Open another terminal and run:
 
 ```bash
 python scripts/chat_client.py
 ```
 
-### Run tests
+Enter a thread ID to start or resume a conversation.
 
-```bash
-python -m pytest -v
+## API Endpoints
+
+| Endpoint | Description |
+|---|---|
+| `/` | Application information |
+| `/health` | Application health status |
+| `/docs` | Swagger API documentation |
+| `/redoc` | ReDoc API documentation |
+| `/ws/chat/{thread_id}` | WebSocket chat |
+
+## Available AI Tools
+
+| Tool | Description |
+|---|---|
+| `create_task` | Creates a new task |
+| `list_tasks` | Retrieves existing tasks |
+| `list_events` | Retrieves calendar events |
+| `search_knowledge` | Searches local documents |
+| `remember_preference` | Stores user preferences |
+| `recall_preferences` | Retrieves stored preferences |
+
+## Retrieval-Augmented Generation
+
+The RAG pipeline enables the assistant to retrieve relevant information from local documents and generate context-aware responses.
+
+```text
+Document Loading
+       ↓
+Text Chunking
+       ↓
+Embedding Generation
+       ↓
+InMemoryVectorStore
+       ↓
+Similarity Search
+       ↓
+LLM Response with Sources
 ```
 
-### Limitations
+Supported document formats:
 
-The current implementation supports a single background worker, simulated chat streaming and cooperative cancellation. Interrupted jobs restart from the beginning. Real LLM integration will be introduced in Milestone 5.
+- TXT
+- PDF
+
+Documents are stored inside `workspace/knowledge/`.
+
+Embedding model:
+
+```text
+sentence-transformers/all-MiniLM-L6-v2
+```
+
+Embeddings are generated locally, and retrieved document excerpts are supplied to Claude for answer generation. The in-memory index is rebuilt after application restart.
+
+## LangGraph Execution Flow
+
+```text
+START
+  ↓
+Assistant Node
+  ↓
+Tool Call Required?
+  ├── Yes → ToolNode → Assistant Node
+  └── No  → END
+```
+
+The assistant node invokes Claude, while conditional edges determine whether tool execution is required. Tool results are returned to the assistant to generate the final response.
+
+## Memory Management
+
+### Short-Term Memory
+
+- Maintains conversation history.
+- Uses LangGraph SQLite checkpointing.
+- Associates conversations with a thread ID.
+- Supports conversation resumption after application restart.
+
+Checkpoint database:
+
+```text
+data/checkpoints.db
+```
+
+### Long-Term Memory
+
+- Stores explicitly requested user preferences.
+- Uses the existing SQLite Memory model.
+- Stores preference keys, values, sources and confidence scores.
+- Supports memory retrieval across conversation threads.
+
+## Example Usage
+
+### Task Management
+
+```text
+You: Create a high-priority task called Prepare presentation.
+
+You: Show my tasks.
+```
+
+### Calendar Management
+
+```text
+You: Show my calendar events.
+```
+
+### Document Retrieval
+
+```text
+You: What is the project deadline mentioned in project.txt?
+```
+
+### Conversation Memory
+
+```text
+Thread ID: thread1
+
+You: My name is Vikrant.
+
+You: What is my name?
+```
+
+### Long-Term Memory
+
+```text
+Thread ID: thread1
+
+You: Remember that I prefer concise answers.
+```
+
+```text
+Thread ID: thread2
+
+You: What are my saved preferences?
+```
+
+## Testing
+
+Run the existing test suite:
+
+```bash
+pytest -v
+```
+
+Functional verification includes:
+
+- Database CRUD operations.
+- API and background worker execution.
+- Claude connectivity and tool calling.
+- Document retrieval.
+- Conversation persistence.
+- Thread isolation.
+- Long-term memory retrieval.
+
+## Author
+
+**Vikrant Akarsh Verma**
