@@ -1,0 +1,4 @@
+{
+    "workspace": ["read", "write"],
+    "workspace/reference": ["read"]
+}
