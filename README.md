@@ -57,15 +57,65 @@ Execution records are stored locally under the configured data directory in obse
 
 Each record includes a timestamp, operation name, run ID, status, duration and optional cost.
 
-## Milestone progress
+## Milestone 2 — Data Layer
 
-- [x] M1 — Foundation and Python Core (implementation added; verify tests)
-- [ ] M2 — Data Layer
-- [ ] M3 — Service Layer and Local API
-- [ ] M4 — Streaming and Background Jobs
-- [ ] M5 — LLM Gateway and First Agents
-- [ ] M6 — Knowledge and RAG
-- [ ] M7 — Assistants and Long-Term Memory
-- [ ] M8 — Safety, Control and Trust
-- [ ] M9 — Multi-Agent and Workflow Creator
-- [ ] M10 — Monitoring, Evaluation and Shipping
+Implemented local SQLite persistence using SQLAlchemy and Alembic.
+
+### Features
+
+- Persistent storage for tasks, events, notes, conversations, messages, workflows, memories and documents.
+- Reusable repository with CRUD operations.
+- Database schema migrations.
+- Record versioning, change history and restoration.
+- Optimistic locking and field-level conflict resolution.
+- SQLite FTS5 full-text search.
+- Soft deletion and retention cleanup with preview.
+- Isolated database tests.
+
+### Database setup
+
+```powershell
+alembic upgrade head
+python -m app.db.seed
+```
+
+### Run tests
+
+```powershell
+python -m pytest -v
+```
+
+See `docs/data_policy.md` for relationship, conflict-resolution and retention rules.
+
+## Milestone 3 — Service Layer and Local API
+
+Implemented a local FastAPI server with reusable business services.
+
+### Features
+- REST APIs for application records.
+- Task creation, duplicate detection and completion.
+- Calendar conflict detection.
+- Workspace folder-level read/write permissions.
+- Protection against basic path traversal.
+- Publish/subscribe event hooks.
+- Search, record history and restoration endpoints.
+- Global exception handling.
+- Automated API and workspace tests.
+
+### Run the application
+
+```bash
+alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+API documentation: http://127.0.0.1:8000/docs
+
+### Run tests
+
+```bash
+python -m pytest -v
+```
+
+### Limitations
+Event delivery is currently in-memory. Advanced authorization, durable event delivery, stronger idempotency and comprehensive security controls will be implemented in later milestones.
