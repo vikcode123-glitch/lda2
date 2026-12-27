@@ -1,0 +1,79 @@
+import os
+
+# Keep traces on this computer. Do this before importing agent modules.
+os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from app.core.config import config
+from app.core.logging import setup_logging, get_logger
+from app.core.observability import observer
+from app.api.records import router as records_router
+from app.api.workspace import router as workspace_router
+from app.api.search import router as search_router
+from app.api.jobs import router as jobs_router
+from app.api.chat import router as chat_router
+from app.api.operations import router as operations_router
+from app.api import knowledge
+from app.api.errors import register_error_handlers
+from app.jobs.worker import job_worker
+from app.operations.access import LocalAccessMiddleware, ORIGINS, local_token
+from app.operations import store
+
+
+@asynccontextmanager
+async def lifespan(app):
+    setup_logging()
+    local_token()
+    with store.db():
+        pass
+    await job_worker.start()
+    try:
+        yield
+    finally:
+        await job_worker.stop()
+
+
+app = FastAPI(
+    title="Local Desktop Assistant",
+    description="Local-first AI assistant backend (essential M1–M10)",
+    version="0.10.0",
+    lifespan=lifespan,
+)
+register_error_handlers(app)
+app.add_middleware(LocalAccessMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
+                   allow_methods=["*"], allow_headers=["*"])
+for router in (
+    records_router, workspace_router, search_router, jobs_router,
+    chat_router, knowledge.router, operations_router,
+):
+    app.include_router(router)
+
+
+@app.get("/")
+def root():
+    return {"message": "Local Desktop Assistant", "milestone": 10, "profile": "essential"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
+def main():
+    setup_logging()
+    logger = get_logger(__name__)
+    with observer.track("application_start") as run_id:
+        logger.info("Application started")
+        print(config.settings.app_name, config.settings.data_dir, run_id)
+
+
+if __name__ == "__main__":
+    main()

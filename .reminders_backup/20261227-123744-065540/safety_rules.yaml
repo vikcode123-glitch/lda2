@@ -1,0 +1,33 @@
+# Unknown tools are always blocked.
+allow:
+  - list_tasks
+  - get_task
+  - list_events
+  - list_notes
+  - read_workspace_file
+  - list_workspace_files
+  - search_knowledge
+  - recall_preferences
+  - find_preference
+approval:
+  - create_task
+  - update_task
+  - complete_task
+  - create_event
+  - create_note
+  - remember_preference
+blocked:
+  - delete_task
+  - write_workspace_file
+  - execute_command
+  - send_email
+# Limits are local guardrails, not provider billing guarantees.
+max_daily_model_calls: 100
+max_run_model_calls: 5
+max_run_tool_calls: 10
+approval_timeout_seconds: 3600
+file_reads_alert_threshold: 20
+# Set actual provider rates when you know them. Null = unknown.
+input_usd_per_million: null
+output_usd_per_million: null
+daily_cost_alert_usd: 1.0

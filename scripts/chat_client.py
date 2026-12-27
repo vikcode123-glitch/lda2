@@ -1,107 +1,44 @@
 import asyncio
 import json
-
 from urllib.parse import quote
 
 import websockets
 
+from app.operations.access import local_token
+
 
 async def main():
-
-    thread_id = (
-        input("Thread ID: ").strip()
-        or "default"
-    )
-
-    safe_thread_id = quote(
-        thread_id,
-        safe=""
-    )
-
-    url = (
-        f"ws://localhost:8000/ws/chat/"
-        f"{safe_thread_id}"
-    )
-
+    thread_id = input("Thread ID [default]: ").strip() or "default"
+    url = f"ws://localhost:8000/ws/chat/{quote(thread_id, safe='')}"
     async with websockets.connect(
-        url
-    ) as websocket:
-
-        print("Connected to assistant.")
-
+        url, subprotocols=["assistant.v1", local_token()]
+    ) as ws:
         while True:
-
-            message = await asyncio.to_thread(
-                input,
-                "\nYou: "
-            )
-
-            if message.lower() in [
-                "exit",
-                "quit"
-            ]:
-
+            message = await asyncio.to_thread(input, "\nYou: ")
+            if message.lower() == "exit":
                 break
-
-            await websocket.send(message)
-
-            print(
-                "Assistant: ",
-                end="",
-                flush=True
-            )
-
+            if message.lower() == "/resume":
+                await ws.send(json.dumps({"type": "resume"}))
+            elif message.startswith("/preview "):
+                await ws.send(json.dumps({"message": message[9:], "dry_run": True}))
+            else:
+                await ws.send(message)
             while True:
-
-                raw = await websocket.recv()
-
-                event = json.loads(raw)
-
-                event_type = event.get("type")
-
-                if event_type == "start":
-
-                    continue
-
-                elif event_type == "chunk":
-
-                    print(
-                        event.get("content", ""),
-                        end="",
-                        flush=True
-                    )
-
-                elif event_type == "tool_requested":
-
-                    print(
-                        f"\n[Tool requested: "
-                        f"{event.get('tool')}]"
-                    )
-
-                elif event_type == "tool_result":
-
-                    print(
-                        f"\n[Tool returned: "
-                        f"{event.get('tool')} | "
-                        f"{event.get('status')}]"
-                    )
-
-                elif event_type == "done":
-
-                    print()
-
-                    break
-
-                elif event_type == "error":
-
-                    print(
-                        "\nError:",
-                        event.get("message")
-                    )
-
+                data = json.loads(await ws.recv())
+                kind = data["type"]
+                if kind == "chunk":
+                    print(data["content"], end="", flush=True)
+                elif kind == "approval_required":
+                    print("\nApproval needed:", json.dumps(data["approvals"], indent=2))
+                    print("Decide via REST or CLI, then type /resume.")
+                elif kind in {"tool_requested", "tool_result", "run"}:
+                    print("\n", kind, data.get("tool", data.get("agent", "")))
+                elif kind == "error":
+                    print("\nError:", data["message"])
+                elif kind == "done":
+                    print("\nStatus:", data.get("status"))
                     break
 
 
 if __name__ == "__main__":
-
     asyncio.run(main())
