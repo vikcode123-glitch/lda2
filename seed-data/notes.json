@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Project Review Notes",
+    "content": "Explain RAG, LangGraph, SQLite checkpointing and tool execution."
+  },
+  {
+    "title": "Engineering Guidelines",
+    "content": "Use modular architecture, reusable services and meaningful error handling."
+  },
+  {
+    "title": "Learning Goals",
+    "content": "Learn advanced Python, FastAPI, LangChain and LangGraph."
+  }
+]

@@ -1,8 +1,7 @@
 import asyncio
-
 import logging
 
-logger = logging.getLogger(__name__)
+from uuid import uuid4
 
 from fastapi import (
     APIRouter,
@@ -10,21 +9,31 @@ from fastapi import (
     WebSocketDisconnect
 )
 
-from app.agents.graph import ask_graph
+from app.agents.graph import stream_graph
+
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# Serialize graph requests for the local prototype.
-graph_lock = asyncio.Lock()
+CHAT_LOCK = asyncio.Lock()
+
+STREAM_END = object()
 
 
-@router.websocket("/ws/chat")
-async def chat(websocket: WebSocket):
+def next_event(iterator):
 
-    thread_id = websocket.query_params.get(
-        "thread_id",
-        "default"
+    return next(
+        iterator,
+        STREAM_END
     )
+
+
+@router.websocket("/ws/chat/{thread_id}")
+async def chat(
+    websocket: WebSocket,
+    thread_id: str
+):
 
     await websocket.accept()
 
@@ -32,48 +41,101 @@ async def chat(websocket: WebSocket):
 
         while True:
 
-            message = await websocket.receive_text()
+            message = (
+                await websocket.receive_text()
+            ).strip()
 
-            if not message.strip() or len(message) > 4000:
+            request_id = str(uuid4())
+
+            if not message:
 
                 await websocket.send_json({
                     "type": "error",
-                    "message": "Invalid message"
+                    "request_id": request_id,
+                    "message": "Message cannot be empty."
                 })
 
                 continue
 
-            await websocket.send_json({
-                "type": "start"
-            })
+            if len(message) > 4000:
+
+                await websocket.send_json({
+                    "type": "error",
+                    "request_id": request_id,
+                    "message": "Message is too long."
+                })
+
+                continue
+
+            iterator = None
 
             try:
 
-                async with graph_lock:
+                async with CHAT_LOCK:
 
-                    response = await asyncio.to_thread(
-                        ask_graph,
+                    await websocket.send_json({
+                        "type": "start",
+                        "request_id": request_id,
+                        "thread_id": thread_id
+                    })
+
+                    iterator = stream_graph(
                         message,
                         thread_id
                     )
 
-                await websocket.send_json({
-                    "type": "chunk",
-                    "content": response
-                })
+                    try:
 
-                await websocket.send_json({
-                    "type": "done"
-                })
+                        while True:
 
-            except Exception as e:
+                            event = await asyncio.to_thread(
+                                next_event,
+                                iterator
+                            )
 
-                logger.exception("Assistant execution failed")
+                            if event is STREAM_END:
+
+                                break
+
+                            await websocket.send_json({
+                                **event,
+                                "request_id": request_id
+                            })
+
+                    finally:
+
+                        if iterator is not None:
+
+                            await asyncio.to_thread(
+                                iterator.close
+                            )
+
+                    await websocket.send_json({
+                        "type": "done",
+                        "request_id": request_id
+                    })
+
+            except WebSocketDisconnect:
+
+                raise
+
+            except Exception:
+
+                logger.exception(
+                    "Assistant execution failed"
+                )
 
                 await websocket.send_json({
                     "type": "error",
-                    "message": str(e)
+                    "request_id": request_id,
+                    "message": (
+                        "Assistant execution failed. "
+                        "Please check the backend logs."
+                    )
                 })
 
     except WebSocketDisconnect:
-        pass
+
+        logger.info(
+            "Chat client disconnected"
+        )

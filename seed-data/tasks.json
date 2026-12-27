@@ -1,0 +1,58 @@
+[
+  {
+    "title": "Complete RAG implementation",
+    "description": "Improve document retrieval",
+    "status": "in_progress",
+    "priority": "high",
+    "due_date": "2026-12-29T10:00:00+00:00"
+  },
+  {
+    "title": "Prepare project presentation",
+    "description": "Prepare architecture and demo",
+    "status": "todo",
+    "priority": "high",
+    "due_date": "2027-01-01T10:00:00+00:00"
+  },
+  {
+    "title": "Review API documentation",
+    "description": "Review FastAPI endpoints",
+    "status": "todo",
+    "priority": "medium",
+    "due_date": "2026-12-30T10:00:00+00:00"
+  },
+  {
+    "title": "Configure SQLite database",
+    "description": "Initialize database and migrations",
+    "status": "completed",
+    "priority": "high",
+    "due_date": null
+  },
+  {
+    "title": "Update project README",
+    "description": "Document completed milestones",
+    "status": "todo",
+    "priority": "low",
+    "due_date": "2027-01-03T10:00:00+00:00"
+  },
+  {
+    "title": "Write unit tests",
+    "description": "Test repository and services",
+    "status": "todo",
+    "priority": "high",
+    "due_date": "2026-12-31T10:00:00+00:00"
+  },
+  {
+    "title": "Review monthly expenses",
+    "description": "Check budget spreadsheet",
+    "status": "todo",
+    "priority": "medium",
+    "due_date": "2027-01-02T10:00:00+00:00"
+  },
+  {
+    "title": "Learn LangGraph checkpointing",
+    "description": "Understand persistent memory",
+    "status": "completed",
+    "priority": "medium",
+    "due_date": null
+  }
+]

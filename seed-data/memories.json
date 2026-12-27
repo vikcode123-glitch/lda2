@@ -1,0 +1,26 @@
+[
+  {
+    "key": "name",
+    "value": "Meera Iyer",
+    "source": "synthetic_seed_data",
+    "confidence": 1.0
+  },
+  {
+    "key": "preferred_language",
+    "value": "Python",
+    "source": "synthetic_seed_data",
+    "confidence": 1.0
+  },
+  {
+    "key": "response_style",
+    "value": "Concise and practical explanations",
+    "source": "synthetic_seed_data",
+    "confidence": 1.0
+  },
+  {
+    "key": "working_hours",
+    "value": "9 AM to 6 PM IST",
+    "source": "synthetic_seed_data",
+    "confidence": 1.0
+  }
+]

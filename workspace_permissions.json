@@ -1,4 +1,5 @@
 {
     "workspace": ["read", "write"],
-    "workspace/reference": ["read"]
+    "workspace/reference": ["read"],
+    "workspace/knowledge/private": []
 }

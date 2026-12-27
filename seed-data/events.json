@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Daily Standup",
+    "description": "Engineering team discussion",
+    "start_time": "2026-12-28T09:00:00+00:00",
+    "end_time": "2026-12-28T10:00:00+00:00"
+  },
+  {
+    "title": "Project Architecture Review",
+    "description": "Review assistant architecture",
+    "start_time": "2026-12-29T11:00:00+00:00",
+    "end_time": "2026-12-29T12:00:00+00:00"
+  },
+  {
+    "title": "Sprint Planning",
+    "description": "Plan upcoming sprint",
+    "start_time": "2026-12-30T14:00:00+00:00",
+    "end_time": "2026-12-30T15:00:00+00:00"
+  },
+  {
+    "title": "Project Demonstration",
+    "description": "Demonstrate Local Desktop Assistant",
+    "start_time": "2027-01-01T10:00:00+00:00",
+    "end_time": "2027-01-01T11:00:00+00:00"
+  }
+]

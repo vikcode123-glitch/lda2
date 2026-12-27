@@ -1,71 +1,107 @@
 import asyncio
 import json
 
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 import websockets
 
 
 async def main():
 
-    thread_id = input(
-        "Enter thread ID: "
-    ).strip() or "default"
-
-    params = urlencode({
-        "thread_id": thread_id
-    })
-
-    url = (
-        "ws://127.0.0.1:8001/ws/chat?"
-        + params
+    thread_id = (
+        input("Thread ID: ").strip()
+        or "default"
     )
 
-    async with websockets.connect(url) as ws:
+    safe_thread_id = quote(
+        thread_id,
+        safe=""
+    )
 
-        print("\nLocal Desktop Assistant")
-        print("Type exit to quit.\n")
+    url = (
+        f"ws://localhost:8000/ws/chat/"
+        f"{safe_thread_id}"
+    )
+
+    async with websockets.connect(
+        url
+    ) as websocket:
+
+        print("Connected to assistant.")
 
         while True:
 
             message = await asyncio.to_thread(
                 input,
-                "You: "
+                "\nYou: "
             )
 
-            if message.lower() == "exit":
+            if message.lower() in [
+                "exit",
+                "quit"
+            ]:
+
                 break
 
-            await ws.send(message)
+            await websocket.send(message)
 
-            print("Assistant: ", end="", flush=True)
+            print(
+                "Assistant: ",
+                end="",
+                flush=True
+            )
 
             while True:
 
-                event = json.loads(
-                    await ws.recv()
-                )
+                raw = await websocket.recv()
 
-                event_type = event["type"]
+                event = json.loads(raw)
 
-                if event_type == "chunk":
+                event_type = event.get("type")
+
+                if event_type == "start":
+
+                    continue
+
+                elif event_type == "chunk":
 
                     print(
-                        event["content"],
+                        event.get("content", ""),
                         end="",
                         flush=True
                     )
 
+                elif event_type == "tool_requested":
+
+                    print(
+                        f"\n[Tool requested: "
+                        f"{event.get('tool')}]"
+                    )
+
+                elif event_type == "tool_result":
+
+                    print(
+                        f"\n[Tool returned: "
+                        f"{event.get('tool')} | "
+                        f"{event.get('status')}]"
+                    )
+
                 elif event_type == "done":
 
-                    print("\n")
+                    print()
+
                     break
 
                 elif event_type == "error":
 
-                    print(event["message"])
+                    print(
+                        "\nError:",
+                        event.get("message")
+                    )
+
                     break
 
 
 if __name__ == "__main__":
+
     asyncio.run(main())

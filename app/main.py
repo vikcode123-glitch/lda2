@@ -11,7 +11,7 @@ from app.api.chat import router as chat_router
 from app.api.errors import register_error_handlers
 
 from app.jobs.worker import job_worker
-
+from app.api import knowledge
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,6 +42,7 @@ app.include_router(workspace_router)
 app.include_router(search_router)
 app.include_router(jobs_router)
 app.include_router(chat_router)
+app.include_router(knowledge.router)
 
 
 @app.get("/")
