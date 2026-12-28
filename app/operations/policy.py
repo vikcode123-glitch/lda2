@@ -91,12 +91,12 @@ def decide(approval_id, approve):
 def get_tools():
     # Existing M7 tools; keep their implementations unchanged.
     from app.agents.tools import BASE_TOOLS
-    from app.agents.memory import MEMORY_TOOLS
+    from app.agents.ui_memory_tools import remember_preference, recall_preferences, find_preference
     from app.agents.reminder_tools import REMINDER_TOOLS
     from app.knowledge.secure_tools import search_knowledge, read_workspace_file, list_workspace_files
-    replacements = [search_knowledge, read_workspace_file, list_workspace_files]
+    replacements = [search_knowledge, read_workspace_file, list_workspace_files, remember_preference, recall_preferences, find_preference]
     names = {tool.name for tool in replacements}
-    previous = [tool for tool in [*BASE_TOOLS, *MEMORY_TOOLS, *REMINDER_TOOLS] if tool.name not in names]
+    previous = [tool for tool in [*BASE_TOOLS, *REMINDER_TOOLS] if tool.name not in names]
     return {tool.name: tool for tool in [*previous, *replacements]}
 
 
@@ -150,7 +150,12 @@ def invoke_read(run_id, tool, args):
         if count + 1 == rules()["file_reads_alert_threshold"]:
             record("alert.unusual_file_access", run_id, {"daily_calls": count + 1})
     try:
-        result = tool.invoke(args)
+        from app.operations.ui_memory import RUN
+        token = RUN.set(run_id)
+        try:
+            result = tool.invoke(args)
+        finally:
+            RUN.reset(token)
         record("tool.succeeded", run_id, {"tool": tool.name})
         return {"status": "completed", "result": result}
     except Exception as exc:

@@ -13,6 +13,8 @@ from app.core.config import config
 from app.llm.gateway import get_model
 from app.operations import policy, store, supervisor, threads, chat_control, model_runtime
 from app.operations.privacy import mask, unmask
+from app.operations.ui_runs import trace
+from app.operations.ui_memory import context_messages
 
 
 class AssistantState(MessagesState):
@@ -68,7 +70,7 @@ def assistant_node(state):
         model = model.bind_tools(tools)
     messages = [
         SystemMessage(content=mask(state["thread_id"], supervisor.prompt_for(state["agent"]))),
-        *[safe_message(state["thread_id"], msg) for msg in state["messages"]],
+        *[safe_message(state["thread_id"], msg) for msg in context_messages(state["messages"])],
     ]
     try:
         reply = model_runtime.chat_call(state["run_id"], state["agent"], messages, tools, get_model)
@@ -145,11 +147,11 @@ def get_graph():
     )
     saver = SqliteSaver(connection)
     builder = StateGraph(AssistantState)
-    builder.add_node("reset", reset)
-    builder.add_node("assistant", assistant_node)
-    builder.add_node("plan", plan_tools)
-    builder.add_node("approval_gate", approval_gate)
-    builder.add_node("tools", execute_tools)
+    builder.add_node("reset", trace("reset", reset))
+    builder.add_node("assistant", trace("assistant", assistant_node))
+    builder.add_node("plan", trace("plan", plan_tools))
+    builder.add_node("approval_gate", trace("approval_gate", approval_gate))
+    builder.add_node("tools", trace("tools", execute_tools))
     builder.add_edge(START, "reset")
     builder.add_edge("reset", "assistant")
     builder.add_conditional_edges("assistant", route_assistant)
