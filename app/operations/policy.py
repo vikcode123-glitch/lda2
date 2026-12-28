@@ -93,8 +93,11 @@ def get_tools():
     from app.agents.tools import BASE_TOOLS
     from app.agents.memory import MEMORY_TOOLS
     from app.agents.reminder_tools import REMINDER_TOOLS
-    from app.knowledge.rag import search_knowledge
-    return {tool.name: tool for tool in [*BASE_TOOLS, *MEMORY_TOOLS, *REMINDER_TOOLS, search_knowledge]}
+    from app.knowledge.secure_tools import search_knowledge, read_workspace_file, list_workspace_files
+    replacements = [search_knowledge, read_workspace_file, list_workspace_files]
+    names = {tool.name for tool in replacements}
+    previous = [tool for tool in [*BASE_TOOLS, *MEMORY_TOOLS, *REMINDER_TOOLS] if tool.name not in names]
+    return {tool.name: tool for tool in [*previous, *replacements]}
 
 
 def validate_args(tool, args):

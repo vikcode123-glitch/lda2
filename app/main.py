@@ -29,7 +29,8 @@ from app.api.ui_operations import router as ui_operations_router
 from app.api.ui_models import router as ui_models_router
 from app.agents.graph import get_graph
 from app.reminders.scheduler import reminder_scheduler
-from app.api import knowledge
+from app.api.ui_knowledge import router as ui_knowledge_router, legacy_router as legacy_knowledge_router
+from app.knowledge.secure_index import recover as recover_knowledge_index
 from app.api.errors import register_error_handlers
 from app.jobs.worker import job_worker
 from app.operations.access import LocalAccessMiddleware, ORIGINS, local_token
@@ -43,6 +44,7 @@ async def lifespan(app):
     with store.db():
         pass
     get_graph()  # Initialize the shared SQLite checkpointer before serving requests.
+    recover_knowledge_index()
     await job_worker.start()
     try:
         await reminder_scheduler.start()
@@ -67,7 +69,7 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 for router in (
     records_router, workspace_router, search_router, jobs_router,
-    chat_router, knowledge.router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router,
+    chat_router, legacy_knowledge_router, ui_knowledge_router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router,
 ):
     app.include_router(router)
 
