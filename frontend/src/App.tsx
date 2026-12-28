@@ -8,14 +8,17 @@ import {Connect} from './pages/Connect';
 import {Settings} from './pages/Settings';
 import {Overview} from './pages/Overview';
 import {groups,Shell} from './components/Shell';
+import {RecordsPage} from './features/records/RecordsPage';
+import {clearRecordDrafts} from './features/records/Editor';
 export default function App(){
   const [connected,setConnected]=useState(false);
   const [dark,setDark]=useState(()=>window.matchMedia?.('(prefers-color-scheme: dark)').matches??false);
   const dispatch=useDispatch<AppDispatch>();
   useEffect(()=>{document.documentElement.classList.toggle('theme-dark',dark)},[dark]);
-  function forget(){clearSession();dispatch(api.util.resetApiState());setConnected(false);}
+  function forget(){clearRecordDrafts();clearSession();dispatch(api.util.resetApiState());setConnected(false);}
   if(!connected)return <Connect onConnected={()=>setConnected(true)}/>;
   return <Routes><Route element={<Shell/>}><Route index element={<Overview/>}/><Route path="settings" element={<Settings dark={dark} onTheme={()=>setDark(v=>!v)} onForget={forget}/>}/>
-    {groups.flatMap(g=>[...g[1]]).filter(l=>l[1]!=='/settings').map(l=><Route key={l[1]} path={l[1]} element={<section className="card"><h2>{l[0]}</h2><p>This screen will be implemented in its assigned milestone.</p><Link to="/">Back to overview</Link></section>}/>)}
+    <Route path="tasks" element={<RecordsPage key="tasks" kind="tasks"/>}/><Route path="notes" element={<RecordsPage key="notes" kind="notes"/>}/>
+    {groups.flatMap(g=>[...g[1]]).filter(l=>!['/settings','/tasks','/notes'].includes(l[1])).map(l=><Route key={l[1]} path={l[1]} element={<section className="card"><h2>{l[0]}</h2><p>This screen will be implemented in its assigned milestone.</p><Link to="/">Back to overview</Link></section>}/>)}
     <Route path="*" element={<section className="card"><h2>Page not found</h2><Link to="/">Back to overview</Link></section>}/></Route></Routes>;
 }
