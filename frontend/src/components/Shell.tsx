@@ -2,12 +2,13 @@ import {useState} from 'react';
 import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
 import {useOverviewQuery,useSettingsQuery,useUsageQuery,errorText} from '../api/api';
 import {asset,Icon} from './Icon';
+import {useNotificationsQuery,useReadNoticeMutation} from '../features/operations/operationsApi';
 import styles from './Shell.module.scss';
 type NavItem = readonly [string,string,string];
 export const groups: readonly (readonly [string,readonly NavItem[]])[] = [
   ['Talk',[['Chat','/chat','message-square']]],
   ['Workspace',[['Tasks','/tasks','list-checks'],['Notes','/notes','sticky-note'],['Calendar','/calendar','calendar'],['Files','/files','folder-open']]],
-  ['Automation',[['Jobs','/jobs','clock'],['Runs','/runs','route'],['Workflows','/workflows','workflow'],['Assistants','/assistants','bot']]],
+  ['Automation',[['Jobs','/jobs','clock'],['Reminders','/reminders','bell'],['Daily briefing','/briefing','calendar'],['Uploads','/uploads','upload'],['Runs','/runs','route'],['Workflows','/workflows','workflow'],['Assistants','/assistants','bot']]],
   ['Trust',[['Approvals','/approvals','shield-check'],['Rules','/rules','shield-alert'],['Audit','/audit','scroll-text'],['Memory','/memory','brain'],['Privacy & Control','/privacy','lock']]],
   ['Knowledge',[['Documents','/documents','file-text'],['Index','/index','book-open'],['Ask','/ask','search'],['Sources','/sources','link']]],
   ['System',[['Usage & Cost','/usage','coins'],['Models','/models','cpu'],['Quality','/quality','chart-line'],['Settings','/settings','settings']]],
@@ -20,6 +21,9 @@ export function Shell() {
   const {data, error, isFetching,refetch}=useSettingsQuery(undefined,{pollingInterval:15000});
   const overview=useOverviewQuery(undefined,{pollingInterval:15000});
   const usage=useUsageQuery(undefined,{pollingInterval:60000});
+  const notifications=useNotificationsQuery(undefined,{pollingInterval:5000});
+  const [markRead]=useReadNoticeMutation();
+  const unread=notifications.data?.find(n=>!n.read_at);
   const title=pathname==='/'?'Overview':links.find(l=>l[1]===pathname)?.[0]??'Lumi';
   const status=error?'Disconnected':isFetching?'Checking…':'Connected';
   return <div className={styles.shell}>
@@ -36,6 +40,7 @@ export function Shell() {
         <button aria-label="Local user settings" onClick={()=>navigate('/settings')}><Icon name="user"/></button>
       </header>
       {error?<div className="notice" role="alert">{errorText(error)} <button onClick={()=>navigate('/settings')}>Connection settings</button></div>:data?.llm.key_status==='missing'?<div className="notice warning" role="status">No configured model key detected. Check Gemini or Claude settings in the backend .env file.</div>:null}
+      {unread&&<div className="notice" role="status"><strong>{unread.title}</strong> — {unread.message} <button onClick={()=>navigate(unread.kind==='briefing'?'/briefing':'/reminders')}>View</button> <button onClick={()=>void markRead(unread.id)}>Mark read</button></div>}
       <main className={styles.content}><Outlet/></main>
     </div>
   </div>;
