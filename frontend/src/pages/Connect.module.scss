@@ -1,0 +1,8 @@
+.page { min-height:100dvh; display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,420px); gap:48px; align-items:center; max-width:980px; margin:auto; padding:40px 24px; }
+.brand { display:grid; gap:var(--space-4); align-content:center; }
+.brand img:first-child { width:150px; max-width:100%; }
+.brand h1 { font-size:28px; line-height:36px; }
+.art { max-width:280px; width:100%; }
+.form { display:grid; gap:var(--space-4); }
+.form button { display:flex; align-items:center; justify-content:center; gap:8px; }
+@media(max-width:700px){.page{grid-template-columns:1fr;gap:24px}.art{display:none}}

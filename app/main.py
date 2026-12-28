@@ -21,6 +21,7 @@ from app.api.chat import router as chat_router
 from app.api.operations import router as operations_router
 from app.api.reminders import router as reminders_router
 from app.api.threads import router as threads_router
+from app.api.ui_settings import router as ui_settings_router
 from app.agents.graph import get_graph
 from app.reminders.scheduler import reminder_scheduler
 from app.api import knowledge
@@ -61,7 +62,7 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 for router in (
     records_router, workspace_router, search_router, jobs_router,
-    chat_router, knowledge.router, operations_router, reminders_router, threads_router,
+    chat_router, knowledge.router, operations_router, reminders_router, threads_router, ui_settings_router,
 ):
     app.include_router(router)
 
