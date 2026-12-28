@@ -72,7 +72,8 @@ def transcript(thread_id, limit, offset):
         if not content.strip():
             continue
         visible.append({"id": message.id or str(i), "role": "user" if isinstance(
-            message, HumanMessage) else "assistant", "content": content})
+            message, HumanMessage) else "assistant", "content": content,
+            "run_id": message.id[10:] if isinstance(message, HumanMessage) and isinstance(message.id, str) and message.id.startswith("lumi-user-") else None})
     # Latest page by default, chronological order within each page.
     end = max(0, len(visible) - offset)
     start = max(0, end - limit)

@@ -11,7 +11,7 @@ from langgraph.types import Command, interrupt
 
 from app.core.config import config
 from app.llm.gateway import get_model
-from app.operations import policy, store, supervisor, threads, chat_control
+from app.operations import policy, store, supervisor, threads, chat_control, model_runtime
 from app.operations.privacy import mask, unmask
 
 
@@ -71,7 +71,7 @@ def assistant_node(state):
         *[safe_message(state["thread_id"], msg) for msg in state["messages"]],
     ]
     try:
-        reply = policy.model_call(state["run_id"], state["agent"], model, messages)
+        reply = model_runtime.chat_call(state["run_id"], state["agent"], messages, tools, get_model)
     except Exception:
         if chat_control.cancelled(state["run_id"]):
             return {"messages": [AIMessage(content="Response stopped.")]}
@@ -120,10 +120,16 @@ def execute_tools(state):
     allowed = supervisor.permitted(state["agent"])
     messages = []
     for action in state["planned"]:
+        before = model_runtime.before_action(action)
         if chat_control.cancelled(state["run_id"]):
             result = threads.stopped_tool_result(state["run_id"], action.get("approval_id"))
         else:
             result = policy.execute_action(state["run_id"], state["agent"], action, allowed)
+        try:
+            model_runtime.action_result(state["run_id"], action, result, before)
+        except Exception:
+            # Do not rerun an action merely because its presentation ledger failed.
+            store.record("action.presentation_failed", state["run_id"], {"tool": action["tool"]})
         messages.append(ToolMessage(
             content=store.encode(result), name=action["tool"],
             tool_call_id=action["call_id"],
@@ -159,6 +165,8 @@ def get_config(thread_id):
 
 def stream_updates(graph, payload, settings, run_id, thread_id):
     try:
+        # Buffer provider attempts if fallback is enabled: never mix failed partial tokens with the successful answer.
+        buffered_fallback = bool(model_runtime.run_plan(run_id)["fallbacks"])
         while True:
             buffer = ""
             streamed = False
@@ -167,6 +175,8 @@ def stream_updates(graph, payload, settings, run_id, thread_id):
                 payload, settings, stream_mode=["messages", "updates"]
             ):
                 if mode == "messages":
+                    if buffered_fallback:
+                        continue
                     if chat_control.cancelled(run_id):
                         buffer = ""
                         continue
@@ -255,7 +265,7 @@ def stream_graph(message, thread_id="default", dry_run=False, agent=None):
             chat_control.bind(control, run_id)
             yield {"type": "run", "run_id": run_id, "thread_id": actual_thread, "agent": chosen}
             payload = {
-                "messages": [HumanMessage(content=message)], "thread_id": actual_thread,
+                "messages": [HumanMessage(content=message, id="lumi-user-"+run_id)], "thread_id": actual_thread,
                 "run_id": run_id, "agent": chosen, "dry_run": dry_run,
             }
             yield from stream_updates(graph, payload, settings, run_id, actual_thread)

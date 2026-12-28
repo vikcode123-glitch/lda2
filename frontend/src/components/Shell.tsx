@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
-import {useOverviewQuery,useSettingsQuery,useUsageQuery,errorText} from '../api/api';
+import {useOverviewQuery,useSettingsQuery,errorText} from '../api/api';
 import {asset,Icon} from './Icon';
+import {useModelUsageQuery} from '../features/models/modelsApi';
 import {useNotificationsQuery,useReadNoticeMutation} from '../features/operations/operationsApi';
 import styles from './Shell.module.scss';
 type NavItem = readonly [string,string,string];
@@ -20,7 +21,7 @@ export function Shell() {
   const matches=links.filter(l=>l[0].toLowerCase().includes(search.toLowerCase()));
   const {data, error, isFetching,refetch}=useSettingsQuery(undefined,{pollingInterval:15000});
   const overview=useOverviewQuery(undefined,{pollingInterval:15000});
-  const usage=useUsageQuery(undefined,{pollingInterval:60000});
+  const usage=useModelUsageQuery(undefined,{pollingInterval:15000});
   const notifications=useNotificationsQuery(undefined,{pollingInterval:5000});
   const [markRead]=useReadNoticeMutation();
   const unread=notifications.data?.find(n=>!n.read_at);
@@ -36,7 +37,7 @@ export function Shell() {
         <div className={styles.search}><Icon name="search"/><input aria-label="Find a page" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a page…" onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches.length){navigate(matches[0][1]);setSearch('');}}}/>
         {search&&<div className={styles.matches}>{matches.length?matches.map(l=><button key={l[1]} onClick={()=>{navigate(l[1]);setSearch('');}}>{l[0]}</button>):<small>No pages found</small>}</div>}</div>
         <button onClick={()=>void refetch()} title="Check backend connection" className={styles.status}><Icon name={error?'wifi-off':'plug'}/>{status}</button>
-        <small className={styles.cost}>Today: {usage.data?.estimated_usd==null?'Not available':`$${usage.data.estimated_usd.toFixed(4)}${usage.data.unknown_cost_calls?' (partial)':''}`}</small>
+        <small className={styles.cost}>Today: {usage.data?.known_cost_usd==null?'Not available':'$'+usage.data.known_cost_usd+(usage.data.unknown_cost_calls?' (partial)':'')}</small>
         <button aria-label="Local user settings" onClick={()=>navigate('/settings')}><Icon name="user"/></button>
       </header>
       {error?<div className="notice" role="alert">{errorText(error)} <button onClick={()=>navigate('/settings')}>Connection settings</button></div>:data?.llm.key_status==='missing'?<div className="notice warning" role="status">No configured model key detected. Check Gemini or Claude settings in the backend .env file.</div>:null}

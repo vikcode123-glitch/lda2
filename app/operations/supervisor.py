@@ -18,6 +18,10 @@ BUILTINS = {
     "memory": {"remember_preference", "recall_preferences", "find_preference"},
     "email": set(),
     "general": set(),
+    "personal": {"list_tasks", "get_task", "create_task", "update_task", "complete_task",
+                 "list_events", "create_event", "list_notes", "create_note", "list_reminders",
+                 "create_reminder", "create_calendar_reminder", "schedule_daily_briefing",
+                 "cancel_reminder", "recall_preferences", "find_preference", "remember_preference"},
 }
 
 KEYWORDS = {

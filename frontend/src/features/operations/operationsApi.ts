@@ -2,7 +2,7 @@ import {api} from '../../api/api';
 export interface Approval {id:string;tool:string;args:Record<string,unknown>;status:string}
 export interface Thread {id:string;title:string;archived:boolean}
 export interface ThreadStatus extends Thread {status:string;run_id:string|null;last_run_status:string|null;is_running:boolean;can_send:boolean;can_resume:boolean;needs_resume:boolean;pending_approvals:Approval[]}
-export interface Message {id:string;role:'user'|'assistant';content:string}
+export interface Message {id:string;role:'user'|'assistant';content:string;run_id?:string|null}
 export interface Job {id:string;name:string;status:string;progress?:number;priority?:string|number;attempts?:number;max_attempts?:number;error?:unknown;last_error?:unknown;run_at?:string|number;retry_at?:string|number;payload?:unknown}
 export interface Reminder {id:string;kind:string;title:string;message:string;timezone:string;repeat_rule:string;missed_policy:string;status:string;next_at:string|null;revision:number;failures:number;retry_after:string|null}
 export interface ReminderInput {title:string;message:string;due_at:string;repeat:string;timezone:string;missed_policy:string;revision?:number}
