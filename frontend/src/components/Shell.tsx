@@ -46,7 +46,7 @@ export function Shell() {
         <small className={styles.cost}>Today: {usage.data?.known_cost_usd==null?'Not available':'$'+usage.data.known_cost_usd+(usage.data.unknown_cost_calls?' (partial)':'')}</small>
         <button aria-label="Local user settings" onClick={()=>navigate('/settings')}><Icon name="user"/></button>
       </header>
-      {error?<div className="notice" role="alert">{errorText(error)} <button onClick={()=>navigate('/settings')}>Connection settings</button></div>:data?.llm.key_status==='missing'?<div className="notice warning" role="status">No configured model key detected. Check Gemini or Claude settings in the backend .env file.</div>:null}
+      {error?<div className="notice" role="alert">{errorText(error)} <button onClick={()=>navigate('/settings')}>Connection settings</button></div>:data?.llm.key_status==='missing'&&!data.llm.gateway_key_present?<div className="notice warning" role="status">No configured model key detected. Check Gemini or Claude settings in the backend .env file.</div>:null}
       {unread&&<div className="notice" role="status"><strong>{unread.title}</strong> — {unread.message} <button onClick={()=>navigate(unread.kind==='briefing'?'/briefing':'/reminders')}>View</button> <button onClick={()=>void markRead(unread.id)}>Mark read</button></div>}
       <main id="main-content" tabIndex={-1} className={styles.content}><Outlet/></main>
     </div>

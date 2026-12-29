@@ -1,6 +1,6 @@
 """Optional paid experiment using only synthetic examples."""
 import argparse
-from app.operations import store,policy,ui_monitoring
+from app.operations import store,model_runtime,ui_monitoring
 
 def main():
     p=argparse.ArgumentParser()
@@ -9,11 +9,11 @@ def main():
     if not a.consent:p.error("Explicit --consent is required. No private documents will be supplied.")
     from app.llm.gateway import get_model
     from langchain_core.messages import SystemMessage,HumanMessage
-    model=get_model()
+    # Use the selected catalog model for each evaluation run.
     def call(prompt,question):
         run=store.new_run("evaluation","synthetic-evaluation")
         try:
-            reply=policy.model_call(run,"evaluation",model,[SystemMessage(content=prompt),HumanMessage(content=question)])
+            reply=model_runtime.chat_call(run,"evaluation",[SystemMessage(content=prompt),HumanMessage(content=question)],[],get_model)
             store.set_run(run,"completed")
             return reply.content
         except Exception:

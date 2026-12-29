@@ -12,11 +12,11 @@ from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal
 from app.core.config import config
-from app.operations import store, policy, chat_control, ui_safety
+from app.operations import store, policy, chat_control, ui_safety, claude_gateway
 
 LOCK = RLock()
 LEGACY = "legacy"
-SDK = {"gemini":"langchain_google_genai","anthropic":"langchain_anthropic"}
+SDK = {"gemini":"langchain_google_genai","anthropic":"langchain_anthropic","claude_gateway":"langchain_openai"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ui_models(
  id TEXT PRIMARY KEY, spec TEXT NOT NULL, tested INTEGER, test_status TEXT, test_error TEXT);
@@ -37,7 +37,7 @@ def schema(conn):
 
 class ModelSpec(BaseModel):
     model_config=ConfigDict(extra="forbid",str_strip_whitespace=True)
-    provider:Literal["gemini","anthropic"]
+    provider:Literal["gemini","anthropic","claude_gateway"]
     model:str=Field(min_length=1,max_length=120)
     input_rate:str|None=None
     output_rate:str|None=None
@@ -45,7 +45,9 @@ class ModelSpec(BaseModel):
     price_source:str=Field(default="",max_length=250)
     @field_validator("model")
     @classmethod
-    def model_id(cls,v):
+    def model_id(cls,v,info):
+        if info.data.get("provider")=="claude_gateway":
+            return claude_gateway.validate_model(v)
         if not re.fullmatch(r"[A-Za-z0-9._:/-]+",v):raise ValueError("Use a provider model ID")
         return v
     @field_validator("input_rate","output_rate")
@@ -57,6 +59,7 @@ class ModelSpec(BaseModel):
 
 def credential(provider):
     # Never expose or persist key values in the catalog.
+    if provider=="claude_gateway":return claude_gateway.credential()
     names=("GEMINI_API_KEY","GOOGLE_API_KEY") if provider=="gemini" else ("ANTHROPIC_API_KEY","CLAUDE_API_KEY")
     dot=dotenv_values(".env",interpolate=False)
     for source in (os.environ,dot):
@@ -135,8 +138,10 @@ def build(spec, legacy_factory):
     if spec["id"]==LEGACY:return legacy_factory()
     issue=availability(spec)
     if issue:raise ValueError(issue)
-    key=credential(spec["provider"])
     timeout=getattr(config.settings,"request_timeout",30)
+    if spec["provider"]=="claude_gateway":
+        return claude_gateway.build(spec["model"],timeout)
+    key=credential(spec["provider"])
     if spec["provider"]=="gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
         return ChatGoogleGenerativeAI(model=spec["model"],google_api_key=key,timeout=timeout,max_retries=0)

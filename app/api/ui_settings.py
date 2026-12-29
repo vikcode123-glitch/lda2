@@ -40,6 +40,7 @@ def provider_status(env, dot, disk):
         return str(v or "").strip()
     gemini = bool(lookup("gemini_api_key") or lookup("google_api_key"))
     claude = bool(lookup("anthropic_api_key"))
+    gateway = bool(lookup("claude_gateway_api_key"))
     provider = lookup("llm_provider").lower()
     if provider in {"gemini", "google", "google_genai"}:
         state = "configured" if gemini else "missing"
@@ -50,7 +51,7 @@ def provider_status(env, dot, disk):
     else:
         state = "unknown" if gemini or claude else "missing"
     return {"provider": provider if provider in {"gemini", "google", "google_genai", "claude", "anthropic"} else None,
-            "key_status": state, "gemini_key_present": gemini, "claude_key_present": claude}
+            "key_status": state, "gemini_key_present": gemini, "claude_key_present": claude, "gateway_key_present": gateway}
 
 
 def snapshot():

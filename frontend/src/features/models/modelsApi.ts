@@ -1,5 +1,5 @@
 import {api} from '../../api/api';
-export interface ModelSpec {provider:'gemini'|'anthropic';model:string;input_rate:string|null;output_rate:string|null;context_window:number|null;price_source:string}
+export interface ModelSpec {provider:'gemini'|'anthropic'|'claude_gateway';model:string;input_rate:string|null;output_rate:string|null;context_window:number|null;price_source:string}
 export interface Model extends Omit<ModelSpec,'provider'> {id:string;provider:string;tested:number|null;test_status:string|null;test_error:string|null;availability:string|null}
 export interface Catalog {primary:string;fallbacks:string[];models:Model[]}
 export interface Attempt {id:string;run_id:string;agent:string;catalog_id:string|null;provider:string|null;model:string|null;input_tokens:number|null;output_tokens:number|null;cost:string|null;latency_ms:number|null;status:string;reason:string|null;error:string|null}

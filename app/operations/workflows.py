@@ -102,7 +102,8 @@ def draft_workflow(description):
             )),
             HumanMessage(content=mask(run_id, description)),
         ]
-        reply = policy.model_call(run_id, "workflow_draft", get_model(), messages)
+        from app.operations import model_runtime
+        reply = model_runtime.chat_call(run_id, "workflow_draft", messages, [], get_model)
         if not isinstance(reply.content, str):
             text = "".join(block.get("text", "") for block in reply.content
                            if isinstance(block, dict))

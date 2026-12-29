@@ -4,7 +4,7 @@ export interface Setting {
 }
 export interface UiSettings {
   settings: Setting[];
-  llm: {provider: string|null; key_status:'configured'|'missing'|'unknown'; gemini_key_present:boolean; claude_key_present:boolean};
+  llm: {provider: string|null; key_status:'configured'|'missing'|'unknown'; gemini_key_present:boolean; claude_key_present:boolean; gateway_key_present?:boolean};
   precedence: string[];
 }
 export interface SettingsPatch { log_level?:'DEBUG'|'INFO'|'WARNING'|'ERROR'; request_timeout?: number }

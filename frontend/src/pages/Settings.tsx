@@ -26,7 +26,7 @@ export function Settings({dark,onTheme,onForget}:{dark:boolean;onTheme:()=>void;
       <p><small>Changes update the configuration file. Consumers that cache settings may require a restart.</small></p></>}
     </section>
     <section className="card"><h2>Connection and models</h2><p>Backend: {session()?.address} · Change address by disconnecting and reconnecting.</p>
-      {data&&<p>Provider: {data.llm.provider??'Not confirmed'} · Key status: {data.llm.key_status}. Presence is not a live API test.</p>}
+      {data&&<p>Provider: {data.llm.provider??'Not confirmed'} · Key status: {data.llm.key_status}. Presence is not a live API test. Gateway key: {data.llm.gateway_key_present?'Present':'Not configured'}. Select the active provider in Models.</p>}
       <button onClick={()=>void refetch()}>Test connection</button> <button onClick={onForget}>Forget token and disconnect</button>
     </section>
   </div>;

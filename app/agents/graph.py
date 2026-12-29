@@ -65,9 +65,7 @@ def assistant_node(state):
         return {"messages": [AIMessage(content="Model call limit reached.")]}
     allowed = supervisor.permitted(state["agent"])
     tools = [tool for name, tool in policy.get_tools().items() if name in allowed]
-    model = get_model()
-    if tools:
-        model = model.bind_tools(tools)
+    # Model selection and tool binding are owned by model_runtime.
     messages = [
         SystemMessage(content=mask(state["thread_id"], supervisor.prompt_for(state["agent"]))),
         *[safe_message(state["thread_id"], msg) for msg in context_messages(state["messages"])],
