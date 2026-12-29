@@ -1,0 +1,8 @@
+.command-palette {width:min(520px,90vw);max-height:80vh;background:var(--bg-elevated);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);padding:var(--space-4);box-shadow:var(--shadow-4);}
+.command-palette::backdrop {background:rgba(0,0,0,.45);}
+.command-palette input {width:100%;margin-top:var(--space-1);}
+.command-list {display:grid;gap:var(--space-1);max-height:42vh;overflow:auto;margin:var(--space-3) 0;}
+.command-list button {text-align:left;}
+.command-selected {background:var(--primary-soft);color:var(--primary-text);}
+.skip-link {position:fixed;left:var(--space-2);top:var(--space-2);transform:translateY(-200%);z-index:10;background:var(--bg-surface);padding:var(--space-2);}
+.skip-link:focus {transform:none;}

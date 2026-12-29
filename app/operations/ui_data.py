@@ -15,7 +15,7 @@ DBS=("assistant.db","operations.db","checkpoints.db","reminders.db","ui_knowledg
 SUFFIXES=("","-wal","-shm","-journal")
 EXPORT_TABLES={
  "assistant.db":{"tasks","events","notes","conversations","messages","workflows","memories","documents","change_history","ui_record_meta"},
- "operations.db":{"runs","audit","approvals","usage","feedback","custom_agents","chat_threads","ui_artifacts","ui_meeting_tasks","ui_run_lineage","ui_run_preference","ui_memory_meta","ui_memory_origins","ui_action_previews","ui_outbound","ui_model_attempts","ui_action_results","ui_workflows","ui_workflow_versions","ui_workflow_checks","ui_workflow_triggers","ui_trigger_events","ui_trigger_claims","ui_workflow_starts","ui_plugins","ui_tool_switches"},
+ "operations.db":{"runs","audit","approvals","usage","feedback","custom_agents","chat_threads","ui_artifacts","ui_meeting_tasks","ui_run_lineage","ui_run_preference","ui_memory_meta","ui_memory_origins","ui_action_previews","ui_outbound","ui_model_attempts","ui_action_results","ui_workflows","ui_workflow_versions","ui_workflow_checks","ui_workflow_triggers","ui_trigger_events","ui_trigger_claims","ui_workflow_starts","ui_plugins","ui_tool_switches","ui_diagnostics_settings","ui_diagnostics_reports","ui_system_state","ui_quality_runs"},
  "reminders.db":None,"ui_knowledge.db":{"questions","evaluations","judgments"},"ui_uploads.db":{"uploads"}
 }
 MAX_EXPORT_BYTES=20*1024*1024

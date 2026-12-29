@@ -8,8 +8,9 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 from app.core.config import config
+from app.operations.ui_shipping import public_ui
 
-ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8000", "http://127.0.0.1:8000"]
 
 
 def local_token():
@@ -41,6 +42,8 @@ class LocalAccessMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS" or request.url.path in {
             "/", "/health", "/docs", "/openapi.json", "/redoc"
         }:
+            return await call_next(request)
+        if request.method in ("GET", "HEAD") and public_ui(request.url.path):
             return await call_next(request)
         if not good_token(request.headers.get("x-assistant-token")):
             return JSONResponse({"detail": "Local token required"}, status_code=401)

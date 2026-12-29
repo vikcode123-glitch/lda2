@@ -1,0 +1,12 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {gzipSync} from 'node:zlib';
+const dir='dist/assets';
+const files=readdirSync(dir).filter(f=>/\.(js|css)$/.test(f));
+const sizes=Object.fromEntries(files.map(f=>[f,gzipSync(readFileSync(join(dir,f))).length]));
+const index=readFileSync('dist/index.html','utf8');
+const initial=files.filter(f=>index.includes('/assets/'+f));
+const total=Object.values(sizes).reduce((a,b)=>a+b,0);
+const initialSize=initial.reduce((n,f)=>n+sizes[f],0);
+console.log('Gzip bundle: initial',Math.ceil(initialSize/1024),'KiB; total',Math.ceil(total/1024),'KiB');
+if(!initial.some(f=>f.endsWith('.js'))||initialSize>400*1024||total>900*1024)throw new Error('Bundle budget failed; inspect route chunks.');

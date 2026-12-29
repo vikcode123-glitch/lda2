@@ -39,7 +39,8 @@ from app.operations.ui_data import server_guard
 from app.api.errors import register_error_handlers
 from app.jobs.worker import job_worker
 from app.operations.access import LocalAccessMiddleware, ORIGINS, local_token
-from app.operations import store
+from app.operations import store, ui_monitoring, ui_shipping
+from app.api.ui_monitoring import router as ui_monitoring_router
 
 
 @asynccontextmanager
@@ -57,6 +58,7 @@ async def lifespan(app):
             try:
                 await workflow_scheduler.start()
                 try:
+                    ui_monitoring.mark("startup")
                     yield
                 finally:
                     await workflow_scheduler.stop()
@@ -73,19 +75,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 register_error_handlers(app)
+app.add_middleware(ui_monitoring.DiagnosticMiddleware)
 app.add_middleware(LocalAccessMiddleware)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 for router in (
     records_router, workspace_router, search_router, jobs_router,
-    chat_router, legacy_knowledge_router, ui_knowledge_router, ui_assistants_router, ui_trust_router, ui_workflows_router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router,
+    chat_router, legacy_knowledge_router, ui_knowledge_router, ui_assistants_router, ui_trust_router, ui_workflows_router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router, ui_monitoring_router,
 ):
     app.include_router(router)
 
 
 @app.get("/")
 def root():
+    response = ui_shipping.index_or_none()
+    if response is not None:
+        return response
     return {"message": "Local Desktop Assistant", "milestone": 10, "profile": "essential"}
 
 
@@ -93,6 +99,8 @@ def root():
 def health():
     return {"status": "healthy"}
 
+
+ui_shipping.install(app)
 
 def main():
     setup_logging()
