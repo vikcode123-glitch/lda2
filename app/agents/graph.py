@@ -255,13 +255,17 @@ def stream_graph(message, thread_id="default", dry_run=False, agent=None):
             settings = get_config(actual_thread)
             if graph.get_state(settings).next:
                 raise ValueError("Thread has an unfinished run; resume it first")
-            chosen = agent or supervisor.route(message)
+            from app.operations.ui_routing import explain
+            routing = explain(message,agent)
+            if routing["none_fits"]:
+                raise ValueError(routing["reason"])
+            chosen = "+".join(routing["assistants"])
             if any(name not in supervisor.agent_map() for name in chosen.split("+")):
                 raise ValueError("Unknown assistant")
             if not dry_run:
                 threads.begin(thread_id, message)
             run_id = store.new_run("chat", actual_thread, {
-                "agent": chosen, "dry_run": dry_run,
+                "agent": chosen, "dry_run": dry_run, "routing": routing,
                 "prompt_version": supervisor.PROMPT_VERSION
             })
             chat_control.bind(control, run_id)

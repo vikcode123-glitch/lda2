@@ -9,7 +9,7 @@ type NavItem = readonly [string,string,string];
 export const groups: readonly (readonly [string,readonly NavItem[]])[] = [
   ['Talk',[['Chat','/chat','message-square']]],
   ['Workspace',[['Tasks','/tasks','list-checks'],['Notes','/notes','sticky-note'],['Calendar','/calendar','calendar'],['Files','/files','folder-open']]],
-  ['Automation',[['Jobs','/jobs','clock'],['Reminders','/reminders','bell'],['Daily briefing','/briefing','calendar'],['Uploads','/uploads','upload'],['Runs','/runs','route'],['Workflows','/workflows','workflow'],['Assistants','/assistants','bot']]],
+  ['Automation',[['Jobs','/jobs','clock'],['Reminders','/reminders','bell'],['Daily briefing','/briefing','calendar'],['Uploads','/uploads','upload'],['Runs','/runs','route'],['Workflows','/workflows','workflow'],['Assistants','/assistants','bot'],['Permissions','/permissions','shield-check']]],
   ['Trust',[['Approvals','/approvals','shield-check'],['Rules','/rules','shield-alert'],['Audit','/audit','scroll-text'],['Memory','/memory','brain'],['Privacy & Control','/privacy','lock']]],
   ['Knowledge',[['Documents','/documents','file-text'],['Index','/index','book-open'],['Ask','/ask','search'],['Sources','/sources','link']]],
   ['System',[['Usage & Cost','/usage','coins'],['Models','/models','cpu'],['Quality','/quality','chart-line'],['Settings','/settings','settings']]],

@@ -9,7 +9,11 @@ const secured: BaseQueryFn<string|FetchArgs, unknown, FetchBaseQueryError> = asy
   const a = typeof arg === 'string' ? {url:arg} : arg;
   const target = new URL(a.url, s.address);
   if (target.origin !== s.address || !a.url.startsWith('/')) return {error:{status:'CUSTOM_ERROR',error:'Non-local request blocked'}};
-  const headers = new Headers(a.headers);
+  // RTK Query also accepts numeric/boolean values and undefined header entries.
+  const headers = new Headers();
+  if(a.headers instanceof Headers) a.headers.forEach((value,key)=>headers.append(key,value));
+  else if(Array.isArray(a.headers)) {for(const pair of a.headers) if(pair.length===2) headers.append(pair[0],pair[1]);}
+  else if(a.headers) {for(const [key,value] of Object.entries(a.headers)) if(value!==undefined) headers.set(key,String(value));}
   headers.set('X-Assistant-Token', s.token);
   const result = await raw({...a, url:target.href, headers, redirect:'error', credentials:'omit'}, api, options);
   // Do not forward fetchBaseQuery metadata: its Request contains the access token.

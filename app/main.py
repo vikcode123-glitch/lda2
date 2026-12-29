@@ -33,6 +33,8 @@ from app.api.ui_knowledge import router as ui_knowledge_router, legacy_router as
 from app.knowledge.secure_index import recover as recover_knowledge_index
 from app.api.ui_assistants import router as ui_assistants_router
 from app.api.ui_trust import router as ui_trust_router
+from app.api.ui_workflows import router as ui_workflows_router
+from app.operations.ui_triggers import scheduler as workflow_scheduler
 from app.operations.ui_data import server_guard
 from app.api.errors import register_error_handlers
 from app.jobs.worker import job_worker
@@ -53,7 +55,11 @@ async def lifespan(app):
         try:
             await reminder_scheduler.start()
             try:
-                yield
+                await workflow_scheduler.start()
+                try:
+                    yield
+                finally:
+                    await workflow_scheduler.stop()
             finally:
                 await reminder_scheduler.stop()
         finally:
@@ -73,7 +79,7 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 for router in (
     records_router, workspace_router, search_router, jobs_router,
-    chat_router, legacy_knowledge_router, ui_knowledge_router, ui_assistants_router, ui_trust_router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router,
+    chat_router, legacy_knowledge_router, ui_knowledge_router, ui_assistants_router, ui_trust_router, ui_workflows_router, operations_router, reminders_router, threads_router, ui_settings_router, ui_records_router, ui_calendar_router, ui_files_router, ui_operations_router, ui_models_router,
 ):
     app.include_router(router)
 

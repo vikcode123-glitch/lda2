@@ -17,7 +17,8 @@ def rules():
 
 
 def decision(name, agent=None):
-    return ui_safety.decision(rules(),name,agent)
+    from app.operations.ui_routing import disabled
+    return "blocked" if disabled(name) else ui_safety.decision(rules(),name,agent)
 
 
 def expiry():
@@ -125,7 +126,8 @@ def plan_action(run_id, key, agent, name, args, allowed, dry_run=False):
                     result = {"status": "invalid", "tool": name}
                     reason = "Invalid tool arguments"
                 else:
-                    reason = ui_safety.path_reason(name, args)
+                    from app.operations.ui_routing import plugin_scope
+                    reason = plugin_scope(agent,name,args) or ui_safety.path_reason(name, args)
                     if reason:
                         result = {"status": "blocked", "tool": name}
                     else:
@@ -184,7 +186,8 @@ def execute_action(run_id, agent, action, allowed):
         if action["tool"] not in allowed or decision(action["tool"],agent)=="blocked":
             record("policy.blocked",run_id,{"actor":agent,"tool":action["tool"],"decision":"blocked","reason":"Current policy"})
             return {"status":"blocked","reason":"Current policy"}
-        reason=ui_safety.path_reason(action["tool"],action.get("args",{}))
+        from app.operations.ui_routing import plugin_scope
+        reason=plugin_scope(agent,action["tool"],action.get("args",{})) or ui_safety.path_reason(action["tool"],action.get("args",{}))
         if reason:
             record("alert.denied_file_access",run_id,{"actor":agent,"tool":action["tool"],"reason":reason})
             return {"status":"blocked","reason":reason}

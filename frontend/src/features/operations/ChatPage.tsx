@@ -3,6 +3,8 @@ import {useDispatch} from 'react-redux';
 import {useSearchParams} from 'react-router-dom';
 import {RunDetails,assistantOptions} from '../models/ModelPages';
 import {ActionPreviews,ApprovalDialog} from '../trust/ApprovalsPage';
+import {RoutingPanel} from '../workflows/RoutingPanel';
+import {usePermissionsQuery} from '../workflows/workflowApi';
 import {session} from '../../api/session';
 import {api} from '../../api/api';
 import type {AppDispatch} from '../../app/store';
@@ -16,7 +18,7 @@ const drafts=new Map<string,StreamState>();
 export function clearChatDrafts(){drafts.clear()}
 function Bubble({m}:{m:Message}){const [expanded,setExpanded]=useState(false);const long=m.content.length>1500;return <article className={m.role==='user'?styles.user:styles.assistant}><strong>{m.role==='user'?'You':'Lumi'}</strong><SafeText text={long&&!expanded?m.content.slice(0,1500)+'…':m.content}/>{long&&<button onClick={()=>setExpanded(v=>!v)}>{expanded?'Collapse':'Show full message'}</button>}</article>}
 function Conversation({id,assistant}:{id:string;assistant:string}){
- const [dryRun,setDryRun]=useState(false);
+ const [dryRun,setDryRun]=useState(false);const [routeKey,setRouteKey]=useState('');
  const dispatch=useDispatch<AppDispatch>();
  const {currentData:info,refetch:check}=useThreadQuery(id,{pollingInterval:2000});
  const {currentData:history,refetch:reload}=useMessagesQuery(id);
@@ -27,6 +29,7 @@ function Conversation({id,assistant}:{id:string;assistant:string}){
  useEffect(()=>{alive.current=true;return ()=>{alive.current=false;if(timer.current)clearTimeout(timer.current);timer.current=null;const ws=socket.current;socket.current=null;if(ws){ws.onclose=null;ws.onmessage=null;ws.onerror=null;ws.onopen=null;ws.close()}if(active(ref.current)&&session())drafts.set(id,disconnected(ref.current))}},[id]);
  function start(message:string,resume=false){
   if(active(ref.current)||socket.current||!info||!(resume?info.can_resume:info.can_send))return;
+  if(!resume&&routeKey!==message+'\n'+assistant){setError('Wait for routing or choose a suitable assistant.');return}
   const s=session();if(!s){setError('Connect to local backend first');return}
   const wire=JSON.stringify(resume?{type:'resume'}:{message,dry_run:dryRun,...(assistant==='auto'?{}:{agent:assistant})});
   if(!resume&&(!message.trim()||message.length>4000||wire.length>5000)){setError('Message is empty or too long; maximum 4000 characters.');return}
@@ -61,12 +64,14 @@ function Conversation({id,assistant}:{id:string;assistant:string}){
  {view.phase==='cancel_requested'&&info&&!info.is_running&&!info.needs_resume&&<button onClick={()=>{update({...ref.current,phase:info?.last_run_status==='cancelled'?'cancelled':'dropped'},true);void reload()}}>Reconcile backend status</button>}
  </div>
  <label><input type="checkbox" checked={dryRun} onChange={e=>setDryRun(e.target.checked)} disabled={busy||!info?.can_send}/> Dry run (preview tool actions; no writes)</label>{dryRun&&<p role="status">Dry-run active — tools will not execute; model calls may still incur cost.</p>}
- <form className={styles.composer} onSubmit={e=>{e.preventDefault();start(draft)}}><textarea aria-label="Message" maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask Lumi…"/><button className="primary" disabled={!draft.trim()||busy||!info?.can_send}>Send</button></form>
+ {view.message&&view.agent&&!busy&&<details><summary>Wrong assistant for previous request?</summary><RoutingPanel message={view.message} assistant="auto"/></details>}
+ <RoutingPanel message={draft} assistant={assistant} onReady={setRouteKey}/>
+ <form className={styles.composer} onSubmit={e=>{e.preventDefault();start(draft)}}><textarea aria-label="Message" maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask Lumi…"/><button className="primary" disabled={!draft.trim()||busy||!info?.can_send||routeKey!==draft+'\n'+assistant}>Send</button></form>
  </section>
 }
 export function ChatPage(){
- const [params,setParams]=useSearchParams();const candidate=params.get('assistant')??'auto';const assistant=assistantOptions.some(([id])=>id===candidate)?candidate:'auto';
+ const [params,setParams]=useSearchParams();const candidate=params.get('assistant')??'auto';const permissions=usePermissionsQuery(undefined,{pollingInterval:8000});const options:[string,string][]=[...assistantOptions.map(([id,label]):[string,string]=>[id,label]),...(permissions.data?.assistants.filter(a=>!assistantOptions.some(([id])=>id===a.name)).map(a=>[a.name,a.name] as [string,string])??[])];const assistant=options.some(([id])=>id===candidate)?candidate:'auto';
  const [id,setId]=useState(()=>params.get('thread')??''),[error,setError]=useState('');const {data,error:queryError}=useThreadsQuery(undefined,{pollingInterval:15000});const [create,{isLoading}]=useCreateThreadMutation();
  async function add(){try{const t=await create().unwrap();setId(t.id);setError('')}catch(e){setError(err(e))}}
- return <div className={styles.chatLayout}><aside className="card"><label>Assistant<select value={assistant} onChange={e=>setParams(p=>{p.set('assistant',e.target.value);return p})}>{assistantOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button className="primary" disabled={isLoading} onClick={()=>void add()}>New conversation</button>{(error||queryError)&&<p role="alert">{error||err(queryError)}</p>}{data?.threads.map(t=><button className={id===t.id?'primary':undefined} key={t.id} onClick={()=>setId(t.id)}>{t.title}</button>)}</aside>{id?<Conversation key={id} id={id} assistant={assistant}/>:<section className="card"><h2>Chat with Lumi</h2><p>Select or create a conversation.</p></section>}</div>
+ return <div className={styles.chatLayout}><aside className="card"><label>Assistant<select value={assistant} onChange={e=>setParams(p=>{p.set('assistant',e.target.value);return p})}>{options.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button className="primary" disabled={isLoading} onClick={()=>void add()}>New conversation</button>{(error||queryError)&&<p role="alert">{error||err(queryError)}</p>}{data?.threads.map(t=><button className={id===t.id?'primary':undefined} key={t.id} onClick={()=>setId(t.id)}>{t.title}</button>)}</aside>{id?<Conversation key={id} id={id} assistant={assistant}/>:<section className="card"><h2>Chat with Lumi</h2><p>Select or create a conversation.</p></section>}</div>
 }

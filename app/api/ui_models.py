@@ -32,5 +32,5 @@ def usage():return m.report()
 @router.get("/runs/{run_id}/details")
 def run_details(run_id:str):
     from app.operations import store
-    call(store.get_run,run_id)
-    return m.report(run_id)
+    run=call(store.get_run,run_id)
+    return {**m.report(run_id),"routing":run["detail"].get("routing")}

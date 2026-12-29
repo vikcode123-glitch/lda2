@@ -4,7 +4,7 @@ export interface Model extends Omit<ModelSpec,'provider'> {id:string;provider:st
 export interface Catalog {primary:string;fallbacks:string[];models:Model[]}
 export interface Attempt {id:string;run_id:string;agent:string;catalog_id:string|null;provider:string|null;model:string|null;input_tokens:number|null;output_tokens:number|null;cost:string|null;latency_ms:number|null;status:string;reason:string|null;error:string|null}
 export interface Action {tool:string;status:string;requested:Record<string,unknown>;result:Record<string,unknown>;changed:Record<string,{before:unknown;after:unknown}>;kind:string|null;record_id:string|null}
-export interface Usage {attempts:Attempt[];actions:Action[];known_cost_usd:string|null;unknown_cost_calls:number;calls:number;input_tokens:number;output_tokens:number;unknown_token_calls:number}
+export interface Usage {routing?:{assistants:string[];reason:string;none_fits:boolean}|null;attempts:Attempt[];actions:Action[];known_cost_usd:string|null;unknown_cost_calls:number;calls:number;input_tokens:number;output_tokens:number;unknown_token_calls:number}
 const modelsApi=api.enhanceEndpoints({addTagTypes:['ModelCatalog','ModelUsage','RunDetails']}).injectEndpoints({endpoints:b=>({
  modelCatalog:b.query<Catalog,void>({query:()=>'/api/ui/models',providesTags:['ModelCatalog']}),
  addModel:b.mutation<{id:string},ModelSpec>({query:body=>({url:'/api/ui/models',method:'POST',body}),invalidatesTags:['ModelCatalog']}),

@@ -55,19 +55,15 @@ def agent_map():
     with db() as conn:
         for row in conn.execute("SELECT name,tools FROM custom_agents"):
             result[row["name"]] = set(json.loads(row["tools"]))
+    from app.operations.ui_routing import plugin_agents
+    result.update(plugin_agents())
     return result
 
 
 def route(text):
-    with db() as conn:
-        row = conn.execute("SELECT agent FROM feedback WHERE query=?",
-                           (normalize(text),)).fetchone()
-    choices = agent_map()
-    if row and row["agent"] in choices:
-        return row["agent"]
-    found = [name for name, pattern in KEYWORDS.items()
-             if re.search(pattern, text, re.IGNORECASE)]
-    return "+".join(found) if found else "general"
+    from app.operations.ui_routing import explain
+    # General fallback for legacy clients; the unified UI exposes explicit none-fits.
+    return "+".join(explain(text)["assistants"]) or "general"
 
 
 def permitted(agent):
@@ -75,7 +71,7 @@ def permitted(agent):
     requested = set()
     for name in agent.split("+"):
         requested.update(choices.get(name, set()))
-    return {name for name in requested if decision(name) != "blocked"}
+    return {name for name in requested if decision(name,agent) != "blocked"}
 
 
 def prompt_for(agent):
@@ -112,7 +108,7 @@ def correct(query, agent):
 
 
 def register_agent(name, description, tools):
-    if not re.fullmatch(r"[a-z][a-z0-9_-]{2,39}", name) or name in BUILTINS:
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{2,39}", name) or name in BUILTINS or name.startswith("plugin-"):
         raise ValueError("Invalid or reserved assistant name")
     # Custom agents cannot obtain write privileges or unrestricted file access.
     allowed = {"list_tasks", "get_task", "list_events", "list_notes",
