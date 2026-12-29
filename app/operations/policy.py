@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import yaml
+from app.operations import ui_safety
 
 from app.operations.store import (
     db, encode, identifier, now, record, utc_day, report_usage
@@ -12,25 +13,20 @@ from app.operations.store import (
 
 
 def rules():
-    with Path("safety_rules.yaml").open(encoding="utf-8") as file:
-        return yaml.safe_load(file)
+    return ui_safety.read()["rules"]
 
 
-def decision(name):
-    policy = rules()
-    if name in policy["blocked"]:
-        return "blocked"
-    if name in policy["approval"]:
-        return "approval"
-    return "allow" if name in policy["allow"] else "blocked"
+def decision(name, agent=None):
+    return ui_safety.decision(rules(),name,agent)
 
 
 def expiry():
     with db() as conn:
-        conn.execute("""
-            UPDATE approvals SET status='expired'
-            WHERE status='pending' AND deadline<=?
-        """, (now(),))
+        conn.execute("BEGIN IMMEDIATE")
+        rows=conn.execute("SELECT id,run_id FROM approvals WHERE status IN ('pending','approved') AND deadline<=?",(now(),)).fetchall()
+        conn.execute("UPDATE approvals SET status='expired' WHERE status IN ('pending','approved') AND deadline<=?",(now(),))
+    for row in rows:
+        record("approval.expired",row["run_id"],{"approval_id":row["id"],"decision":"denied"})
 
 
 def make_approval(run_id, key, agent, name, args):
@@ -110,24 +106,42 @@ def validate_args(tool, args):
 
 
 def plan_action(run_id, key, agent, name, args, allowed, dry_run=False):
-    tool = get_tools().get(name)
-    mode = decision(name)
-    if not tool or name not in allowed or mode == "blocked":
-        return {"status": "blocked", "tool": name}
-    try:
-        args = validate_args(tool, args)
-    except Exception:
-        return {"status": "invalid", "tool": name}
-    result = {"status": "ready", "tool": name, "args": args}
-    if mode == "approval":
-        if dry_run:
-            result["status"] = "would_require_approval"
+    dry_run = dry_run or ui_safety.dry_run(run_id)
+    with ui_safety.LOCK:
+        mode = decision(name, agent)
+        reason = ""
+        if mode == "blocked" or name not in allowed:
+            result = {"status": "blocked", "tool": name}
+            reason = "Blocked by global rule or assistant scope"
         else:
-            result["approval_id"] = make_approval(run_id, key, agent, name, args)
-            result["status"] = "awaiting_approval"
-    elif dry_run:
-        result["status"] = "would_execute"
-    return result
+            tool = get_tools().get(name)
+            if not tool:
+                result = {"status": "blocked", "tool": name}
+                reason = "Tool unavailable"
+            else:
+                try:
+                    args = validate_args(tool, args)
+                except Exception:
+                    result = {"status": "invalid", "tool": name}
+                    reason = "Invalid tool arguments"
+                else:
+                    reason = ui_safety.path_reason(name, args)
+                    if reason:
+                        result = {"status": "blocked", "tool": name}
+                    else:
+                        result = {"status": "ready", "tool": name, "args": args}
+                        reason = "Allowed by current policy"
+                        if mode == "approval":
+                            reason = "User decision required before execution"
+                            if dry_run:
+                                result["status"] = "would_require_approval"
+                            else:
+                                result["approval_id"] = make_approval(run_id, key, agent, name, args)
+                                result["status"] = "awaiting_approval"
+                        elif dry_run:
+                            result["status"] = "would_execute"
+        ui_safety.record_plan(run_id,key,agent,name,args if isinstance(args,dict) else {},result,dry_run,mode,reason)
+        return result
 
 
 def pending(run_id):
@@ -164,8 +178,22 @@ def invoke_read(run_id, tool, args):
 
 
 def execute_action(run_id, agent, action, allowed):
+    with ui_safety.LOCK:
+        if ui_safety.dry_run(run_id):
+            return {"status": "dry_run", "reason": "Dry-run ledger prevents tool execution"}
+        if action["tool"] not in allowed or decision(action["tool"],agent)=="blocked":
+            record("policy.blocked",run_id,{"actor":agent,"tool":action["tool"],"decision":"blocked","reason":"Current policy"})
+            return {"status":"blocked","reason":"Current policy"}
+        reason=ui_safety.path_reason(action["tool"],action.get("args",{}))
+        if reason:
+            record("alert.denied_file_access",run_id,{"actor":agent,"tool":action["tool"],"reason":reason})
+            return {"status":"blocked","reason":reason}
+        return _execute_action(run_id,agent,action,allowed)
+
+
+def _execute_action(run_id, agent, action, allowed):
     name = action["tool"]
-    mode = decision(name)
+    mode = decision(name,agent)
     tool = get_tools().get(name)
     if name not in allowed or not tool or mode == "blocked":
         return {"status": "blocked"}
@@ -213,6 +241,7 @@ def model_call(run_id, agent, model, messages):
     call_id = identifier()
     with db() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        ui_safety.budget(conn,policy,policy.get("input_usd_per_million"),policy.get("output_usd_per_million"))
         count = conn.execute("SELECT COUNT(*) FROM usage WHERE stamp>=?",
                              (utc_day(),)).fetchone()[0]
         if count >= policy["max_daily_model_calls"]:
@@ -226,6 +255,7 @@ def model_call(run_id, agent, model, messages):
         """, (call_id, run_id, agent, now()))
     started = time.monotonic()
     try:
+        ui_safety.outbound(call_id,run_id,agent,None,None,messages)
         reply = model.invoke(messages)
         usage = getattr(reply, "usage_metadata", None) or {}
         input_tokens = usage.get("input_tokens")

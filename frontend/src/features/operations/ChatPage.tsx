@@ -2,10 +2,11 @@ import {useEffect,useRef,useState} from 'react';
 import {useDispatch} from 'react-redux';
 import {useSearchParams} from 'react-router-dom';
 import {RunDetails,assistantOptions} from '../models/ModelPages';
+import {ActionPreviews,ApprovalDialog} from '../trust/ApprovalsPage';
 import {session} from '../../api/session';
 import {api} from '../../api/api';
 import type {AppDispatch} from '../../app/store';
-import {useThreadsQuery,useCreateThreadMutation,useThreadQuery,useMessagesQuery,useStopMutation,useDecideMutation,err} from './operationsApi';
+import {useThreadsQuery,useCreateThreadMutation,useThreadQuery,useMessagesQuery,useStopMutation,err} from './operationsApi';
 import type {Message} from './operationsApi';
 import {initial,active,disconnected,transition} from './chatState';
 import type {StreamState} from './chatState';
@@ -19,7 +20,7 @@ function Conversation({id,assistant}:{id:string;assistant:string}){
  const dispatch=useDispatch<AppDispatch>();
  const {currentData:info,refetch:check}=useThreadQuery(id,{pollingInterval:2000});
  const {currentData:history,refetch:reload}=useMessagesQuery(id);
- const [stop]=useStopMutation(),[decide,{isLoading:deciding}]=useDecideMutation();
+ const [stop]=useStopMutation();const [review,setReview]=useState('');
  const [draft,setDraft]=useState(''),[error,setError]=useState(''),[view,setView]=useState<StreamState>(()=>drafts.get(id)??initial());
  const ref=useRef(view),socket=useRef<WebSocket|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),alive=useRef(true);
  function update(s:StreamState,flush=false){ref.current=s;drafts.set(id,s);if(flush){if(timer.current)clearTimeout(timer.current);timer.current=null;if(alive.current)setView(s)}else if(!timer.current){timer.current=setTimeout(()=>{timer.current=null;if(alive.current)setView(ref.current)},50)}}
@@ -40,7 +41,7 @@ function Conversation({id,assistant}:{id:string;assistant:string}){
   }catch{update(disconnected(ref.current),true);setError('Cannot open WebSocket. Check local token format and connection.')}
  }
  async function cancel(){try{setError('');await stop({id,run_id:ref.current.run_id??info?.run_id??null}).unwrap();if(active(ref.current))update({...ref.current,phase:'cancel_requested'},true);else {update({...ref.current,phase:'cancel_requested'},true);void check();void reload()}}catch(e){setError(err(e));void check()}}
- async function approval(a:string,approve:boolean){try{await decide({id:a,approve}).unwrap();void check()}catch(e){setError(err(e))}}
+ const reviewItem=info?.pending_approvals.find(a=>a.id===review);
  const busy=active(view),match=history?.messages.some(m=>m.role==='assistant'&&m.content===view.text)&&view.phase==='completed';
  const userInHistory=history?.messages.at(-1)?.content===view.message||history?.messages.at(-2)?.content===view.message;
  return <section className={styles.chat}><div className={styles.header}><h2>{info?.title??'Conversation'}</h2><small>Stream: {view.phase} · Backend: {info?.status??'checking'}{view.agent?' · '+view.agent:''}</small><button onClick={()=>{void check();void reload()}}>Refresh history</button></div>
@@ -50,14 +51,16 @@ function Conversation({id,assistant}:{id:string;assistant:string}){
  {view.message&&!userInHistory&&<Bubble m={{id:'pending-user',role:'user',content:view.message}}/>}
  {(view.text||busy)&&!match&&<article className={styles.assistant}><strong>Lumi · {view.phase}</strong><SafeText text={view.text||'Waiting for response…'}/>{view.phase!=='completed'&&<small>Not a completed response.</small>}</article>}
  {!!view.events.length&&<details><summary>Tool and action progress</summary>{view.events.map((e,i)=><p key={i}>{e}</p>)}</details>}
- {info?.pending_approvals.map(a=><section className="card" key={a.id}><strong>Approval required: {a.tool}</strong><pre>{JSON.stringify(a.args,null,2)}</pre><div className={styles.actions}><button disabled={deciding} onClick={()=>void approval(a.id,true)}>Approve</button><button disabled={deciding} onClick={()=>void approval(a.id,false)}>Reject</button></div></section>)}
+ {info?.pending_approvals.map(a=><section className="card" key={a.id}><strong>Approval required: {a.tool}</strong><button onClick={()=>setReview(a.id)}>Review proposal</button></section>)}
+ {reviewItem&&<ApprovalDialog key={reviewItem.id} item={reviewItem} now={Date.now()/1000} onClose={()=>{setReview('');void check()}}/>}
+ {view.run_id&&<ActionPreviews id={view.run_id}/>}
  {error&&<p role="alert" className="notice">{error}</p>}{view.phase==='dropped'&&<p role="status">Connection lost. Backend may still be running. Refresh or resume only when available; partial text has been retained in this session.</p>}
  <div className={styles.actions}>{(busy||info?.is_running||info?.needs_resume)&&<button className={styles.danger} disabled={view.phase==='cancel_requested'||(!ref.current.run_id&&!info?.is_running&&!info?.needs_resume)} onClick={()=>void cancel()}>Stop</button>}
  {info?.can_resume&&!busy&&<button onClick={()=>start('',true)}>Resume checkpoint</button>}
  {info?.can_send&&!busy&&['dropped','failed','cancelled'].includes(view.phase)&&<><button onClick={()=>setDraft(view.message)}>Retry (review first)</button><button onClick={()=>setDraft('Continue from the previous partial response if available. Do not repeat completed actions.')}>Continue from here</button></>}
  {view.phase==='cancel_requested'&&info&&!info.is_running&&!info.needs_resume&&<button onClick={()=>{update({...ref.current,phase:info?.last_run_status==='cancelled'?'cancelled':'dropped'},true);void reload()}}>Reconcile backend status</button>}
  </div>
- <label><input type="checkbox" checked={dryRun} onChange={e=>setDryRun(e.target.checked)} disabled={busy||!info?.can_send}/> Dry run (preview tool actions; no writes)</label>
+ <label><input type="checkbox" checked={dryRun} onChange={e=>setDryRun(e.target.checked)} disabled={busy||!info?.can_send}/> Dry run (preview tool actions; no writes)</label>{dryRun&&<p role="status">Dry-run active — tools will not execute; model calls may still incur cost.</p>}
  <form className={styles.composer} onSubmit={e=>{e.preventDefault();start(draft)}}><textarea aria-label="Message" maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask Lumi…"/><button className="primary" disabled={!draft.trim()||busy||!info?.can_send}>Send</button></form>
  </section>
 }

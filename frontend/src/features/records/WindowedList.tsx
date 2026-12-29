@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import {visibleRange} from './helpers';
 import type {RecordItem} from './types';
 import styles from './Records.module.scss';
-export function WindowedList({items,render,resetKey}:{items:RecordItem[];render:(item:RecordItem)=>ReactNode;resetKey:string}){
+export function WindowedList<T extends {id:string}>({items,render,resetKey}:{items:T[];render:(item:T)=>ReactNode;resetKey:string}){
   const container=useRef<HTMLDivElement>(null);
   const [scroll,setScroll]=useState(0);
   const [height,setHeight]=useState(504);

@@ -21,6 +21,10 @@ import {DocumentsPage,IndexPage,AskPage,SourcesPage,QualityPage} from './feature
 import {ArtifactPage} from './features/assistants/ArtifactPages';
 import {RunsPage,RunPage,ComparePage} from './features/assistants/RunPages';
 import {MemoryPage} from './features/assistants/MemoryPage';
+import {ApprovalsPage} from './features/trust/ApprovalsPage';
+import {RulesPage} from './features/trust/RulesPage';
+import {AuditPage} from './features/trust/AuditPage';
+import {PrivacyPage} from './features/trust/PrivacyPage';
 export default function App(){
   const [connected,setConnected]=useState(false);
   const [dark,setDark]=useState(()=>window.matchMedia?.('(prefers-color-scheme: dark)').matches??false);
@@ -35,6 +39,7 @@ export default function App(){
     <Route path="models" element={<ModelsPage/>}/><Route path="usage" element={<UsagePage/>}/><Route path="assistants" element={<AssistantsPage/>}/><Route path="records/:kind/:id" element={<LinkedRecord/>}/>
     <Route path="documents" element={<DocumentsPage/>}/><Route path="index" element={<IndexPage/>}/><Route path="ask" element={<AskPage/>}/><Route path="sources" element={<SourcesPage/>}/><Route path="sources/:id" element={<SourcesPage/>}/><Route path="quality" element={<QualityPage/>}/>
     <Route path="assistants/meeting" element={<ArtifactPage key="meeting" kind="meeting"/>}/><Route path="assistants/presentation" element={<ArtifactPage key="presentation" kind="presentation"/>}/><Route path="assistants/email" element={<ArtifactPage key="email" kind="email"/>}/><Route path="runs" element={<RunsPage/>}/><Route path="runs/compare" element={<ComparePage/>}/><Route path="runs/:id" element={<RunPage/>}/><Route path="memory" element={<MemoryPage/>}/>
-    {groups.flatMap(g=>[...g[1]]).filter(l=>!['/settings','/tasks','/notes','/calendar','/files','/chat','/jobs','/reminders','/briefing','/uploads','/models','/usage','/assistants','/documents','/index','/ask','/sources','/quality','/runs','/memory'].includes(l[1])).map(l=><Route key={l[1]} path={l[1]} element={<section className="card"><h2>{l[0]}</h2><p>This screen will be implemented in its assigned milestone.</p><Link to="/">Back to overview</Link></section>}/>)}
+    <Route path="approvals" element={<ApprovalsPage/>}/><Route path="rules" element={<RulesPage/>}/><Route path="audit" element={<AuditPage/>}/><Route path="privacy" element={<PrivacyPage/>}/>
+    {groups.flatMap(g=>[...g[1]]).filter(l=>!['/settings','/tasks','/notes','/calendar','/files','/chat','/jobs','/reminders','/briefing','/uploads','/models','/usage','/assistants','/documents','/index','/ask','/sources','/quality','/runs','/memory','/approvals','/rules','/audit','/privacy'].includes(l[1])).map(l=><Route key={l[1]} path={l[1]} element={<section className="card"><h2>{l[0]}</h2><p>This screen will be implemented in its assigned milestone.</p><Link to="/">Back to overview</Link></section>}/>)}
     <Route path="*" element={<section className="card"><h2>Page not found</h2><Link to="/">Back to overview</Link></section>}/></Route></Routes>;
 }

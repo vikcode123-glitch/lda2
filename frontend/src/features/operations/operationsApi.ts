@@ -1,5 +1,5 @@
 import {api} from '../../api/api';
-export interface Approval {id:string;tool:string;args:Record<string,unknown>;status:string}
+export interface Approval {id:string;tool:string;args:Record<string,unknown>;status:string;agent:string;run_id:string;deadline:number;result:unknown}
 export interface Thread {id:string;title:string;archived:boolean}
 export interface ThreadStatus extends Thread {status:string;run_id:string|null;last_run_status:string|null;is_running:boolean;can_send:boolean;can_resume:boolean;needs_resume:boolean;pending_approvals:Approval[]}
 export interface Message {id:string;role:'user'|'assistant';content:string;run_id?:string|null}

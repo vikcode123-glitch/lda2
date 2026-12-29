@@ -12,7 +12,7 @@ from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal
 from app.core.config import config
-from app.operations import store, policy, chat_control
+from app.operations import store, policy, chat_control, ui_safety
 
 LOCK = RLock()
 LEGACY = "legacy"
@@ -155,6 +155,7 @@ def reserve(run_id,agent,spec,reason):
     rules=policy.rules();cid=store.identifier()
     with store.db() as conn:
         schema(conn);conn.execute("BEGIN IMMEDIATE")
+        ui_safety.budget(conn,rules,spec.get("input_rate"),spec.get("output_rate"))
         if conn.execute("SELECT COUNT(*) FROM usage WHERE stamp>=?",(store.utc_day(),)).fetchone()[0]>=rules["max_daily_model_calls"]:
             raise RuntimeError("Daily model call limit reached")
         if conn.execute("SELECT COUNT(*) FROM usage WHERE run_id=?",(run_id,)).fetchone()[0]>=rules["max_run_model_calls"]:
@@ -186,6 +187,7 @@ def attempt(run_id,agent,spec,messages,tools,legacy_factory,reason):
                 conn.execute("UPDATE ui_model_attempts SET model=?,provider=? WHERE id=?",
                     (name if isinstance(name,str) else None,provider if isinstance(provider,str) else None,cid))
         if tools:model=model.bind_tools(tools)
+        ui_safety.outbound(cid,run_id,agent,spec.get("provider"),spec.get("model"),messages)
         reply=model.invoke(messages)
 
     except Exception as exc:

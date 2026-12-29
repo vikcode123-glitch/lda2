@@ -1,0 +1,13 @@
+import {useState} from 'react';
+import {Link} from 'react-router-dom';
+import {WindowedList} from '../records/WindowedList';
+import {useAuditLogQuery,useVerifyAuditMutation} from './trustApi';
+import type {AuditItem} from './trustApi';
+import {Failure} from './ApprovalsPage';
+import s from './Trust.module.scss';
+export function AuditPage(){
+ const [q,setQ]=useState(''),[event,setEvent]=useState(''),[offset,setOffset]=useState(0),[selected,setSelected]=useState<AuditItem|null>(null);
+ const log=useAuditLogQuery({q,event,offset});const [verify,result]=useVerifyAuditMutation();
+ const rows=log.error?[]:log.currentData?.items??[];
+ return <div className={s.page}><h1>Audit log</h1><section className="card"><div className={s.row}><button onClick={()=>void verify()} disabled={result.isLoading}>Verify integrity</button><button onClick={()=>void log.refetch()}>Refresh</button></div><Failure error={result.error}/>{result.data&&<p className={result.data.valid?s.success:s.error} role="status">{result.data.valid?'Hash chain valid · '+result.data.entries+' entries':'Modification detected at entry '+result.data.sequence}</p>}<small>Verification detects inconsistent hashes and links, not a complete malicious rewrite or tail truncation. Local audit is tamper-evident, not immutable.</small><label>Search<input value={q} onChange={e=>{setQ(e.target.value);setOffset(0);setSelected(null)}}/></label><label>Event filter<select value={event} onChange={e=>{setEvent(e.target.value);setOffset(0);setSelected(null)}}>{['','policy.','approval.','tool.','model.','alert.','privacy.','rules.','run.','node.'].map(x=><option key={x} value={x}>{x||'All events'}</option>)}</select></label><Failure error={log.error}/><WindowedList items={rows} resetKey={q+event+offset} render={a=><button className={s.auditRow} onClick={()=>setSelected(a)}><strong>{a.event}</strong><small>{new Date(a.stamp*1000).toLocaleString()} · {String(a.detail.actor??a.detail.agent??'system / historical')} · {String(a.detail.decision??'—')}</small></button>}/><div className={s.row}><button disabled={!offset} onClick={()=>setOffset(v=>Math.max(0,v-500))}>Previous</button><small>{rows.length?offset+1:0}–{offset+rows.length} of {log.currentData?.total??0}</small><button disabled={offset+500>=(log.currentData?.total??0)} onClick={()=>setOffset(v=>v+500)}>Next</button></div></section>{selected&&<section className="card"><h2>Entry {selected.seq}</h2><p>{selected.event} · {new Date(selected.stamp*1000).toLocaleString()}</p><p>Rule: {String(selected.detail.rule??'Not recorded for historical event')}</p><pre>{JSON.stringify(selected.detail,null,2)}</pre>{selected.run_id&&<Link to={'/runs/'+selected.run_id}>Open run</Link>}<small>Digest: {selected.digest}</small></section>}</div>
+}
